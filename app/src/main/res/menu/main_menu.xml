@@ -1,0 +1,11 @@
+<!-- res/menu/main_menu.xml -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_connect"
+        android:title="连接"
+        android:orderInCategory="100"
+        app:showAsAction="ifRoom"
+        app:icon="@android:drawable/ic_menu_manage"
+        />
+</menu>

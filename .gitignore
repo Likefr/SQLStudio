@@ -1,0 +1,59 @@
+# Built application files
+*.apk
+*.ap_
+
+# Files for the ART/Dalvik VM
+*.dex
+
+# Java class files
+*.class
+
+# Generated files
+bin/
+gen/
+out/
+build/
+
+# Gradle files
+.gradle/
+gradle/
+
+# Local configuration file (sdk path, etc)
+local.properties
+
+# IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# Mac OS X
+.DS_Store
+
+# Windows
+Thumbs.db
+
+# Version control
+*.zip
+*.dat
+*.log
+*.sql
+*.sqlite
+
+# Libraries
+/libs/*.jar
+!/libs/tbs_sdk_thirdapp_v3.1.0.1034_43100_sharewithdownload_obfs_20170301_182143.jar
+
+# Logs and crash reports
+/crash/
+/logs/
+
+# User-specific configurations
+*.sublime-project
+*.sublime-workspace
+
+# Fastjson & PostgreSQL driver (keep them in dependencies)
+!/libs/*.jar
+
+# Android Studio Specific
+*.keystore

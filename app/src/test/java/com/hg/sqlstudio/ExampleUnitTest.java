@@ -22,12 +22,12 @@ public class ExampleUnitTest {
 
     @Test
     public void datFile () throws Exception {
-        File webDir = new File("F:\\Desktop\\Project\\SQLStudio\\app\\src\\main\\assets");
+        File webDir = new File("F:\\Desktop\\Project\\demo-vue2\\dist");
         File zipFile = new File("F:\\Desktop\\Project\\SQLStudio\\app\\src\\main\\web.zip");
         ZipCryptoUtils.zipDirectory(webDir, zipFile);
         System.out.println("压缩完成");
 
-        File datFile = new File("F:\\Desktop\\Project\\SQLStudio\\app\\src\\main\\web.dat");
+        File datFile = new File("F:\\Desktop\\Project\\SQLStudio\\app\\src\\main\\assets\\web.dat");
 
         ZipCryptoUtils.encrypt(ZipCryptoUtils.KEY, zipFile, datFile);
         System.out.println("加密完成");

@@ -5,7 +5,9 @@ plugins {
 android {
     namespace 'com.likefr.sqlstudio'
     compileSdk 33
-
+//    viewBinding {
+//        enable = true
+//    }
     defaultConfig {
         applicationId "com.likefr.sqlstudio"
         minSdk 28
@@ -21,10 +23,6 @@ android {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
-    }
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_16
-        targetCompatibility JavaVersion.VERSION_16
     }
 }
 

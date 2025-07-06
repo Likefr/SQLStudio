@@ -1,10 +1,91 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="purple_200">#FFBB86FC</color>
-    <color name="purple_500">#FF6200EE</color>
-    <color name="purple_700">#FF3700B3</color>
-    <color name="teal_200">#FF03DAC5</color>
-    <color name="teal_700">#FF018786</color>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+    <!-- Base Colors -->
+    <color name="primary">#FF0D6EFD</color> <!-- 蓝色主色调 -->
+    <color name="secondary">#FF6C757D</color> <!-- 灰色辅助色 -->
+    <color name="success">#FF198754</color> <!-- 绿色成功状态 -->
+    <color name="info">#FF0DCAF0</color> <!-- 浅蓝信息提示 -->
+    <color name="warning">#FFFFC107</color> <!-- 黄色警告 -->
+    <color name="danger">#FFDC3545</color> <!-- 红色错误/危险 -->
+    <color name="light">#FFF8F9FA</color> <!-- 浅灰背景 -->
+    <color name="dark">#FF212529</color> <!-- 深灰文字 -->
+    <color name="white">#FFFFFFFF</color> <!-- 深灰文字 -->
+
+    <!-- 基础色(带透明)-->
+    <color name="primary_subtle">#880D6EFD</color>
+    <color name="secondary_subtle">#886C757D</color>
+    <color name="success_subtle">#88198754</color>
+    <color name="info_subtle">#880DCAF0</color>
+    <color name="warning_subtle">#88FFC107</color>
+    <color name="danger_subtle">#88DC3545</color>
+    <color name="light_subtle">#88F8F9FA</color>
+    <color name="dark_subtle">#88212529</color>
+
+    <!-- Border Colors -->
+    <color name="primary_border">#AA0D6EFD</color>
+    <color name="secondary_border">#AA6C757D</color>
+    <color name="success_border">#AA198754</color>
+    <color name="info_border">#AA0DCAF0</color>
+    <color name="warning_border">#AAFFC107</color>
+    <color name="danger_border">#AADC3545</color>
+    <color name="light_border">#AAA9A9A9</color> <!-- $gray-200 -->
+    <color name="dark_border">#AA343A40</color> <!-- $gray-800 -->
+
+    <!-- Text Emphasis Colors -->
+    <color name="primary_text">#4D0D6EFD</color>
+    <color name="secondary_text">#4D6C757D</color>
+    <color name="success_text">#4D198754</color>
+    <color name="info_text">#4D0DCAF0</color>
+    <color name="warning_text">#4DFFC107</color>
+    <color name="danger_text">#4DDC3545</color>
+    <color name="light_text">#4D495057</color>
+    <color name="dark_text">#4D495057</color>
+
+    <!-- Grayscale -->
+    <color name="gray_100">#FFF8F9FA</color>
+    <color name="gray_200">#FFE9ECEF</color>
+    <color name="gray_300">#DEE2E6</color>
+    <color name="gray_400">#CED4DA</color>
+    <color name="gray_500">#ADB5BD</color>
+    <color name="gray_600">#6C757D</color>
+    <color name="gray_700">#495057</color>
+    <color name="gray_800">#343A40</color>
+    <color name="gray_900">#212529</color>
+
+    <!-- Table Row / List Item Backgrounds -->
+    <color name="primary_table">#330D6EFD</color>
+    <color name="secondary_table">#336C757D</color>
+    <color name="success_table">#33198754</color>
+    <color name="info_table">#330DCAF0</color>
+    <color name="warning_table">#33FFC107</color>
+    <color name="danger_table">#33DC3545</color>
+    <color name="light_table">#FFF8F9FA</color>
+    <color name="dark_table">#33212529</color>
+
+    <!-- UI Components -->
+    <color name="switch_bg">#E2E2E2</color>
+    <color name="switch_indicator">#FFFFFF</color>
+
+    <color name="timeline_point">#0D6EFD</color>
+    <color name="timeline_time">#6C757D</color>
+
+    <!-- Form Validation -->
+    <color name="form_valid">#198754</color>
+    <color name="form_invalid">#DC3545</color>
+    <color name="form_valid_border">#4CAF50</color>
+    <color name="form_invalid_border">#E53935</color>
+
+    <!-- Placeholders & Disabled States -->
+    <color name="placeholder">#B0B0B0</color>
+    <color name="disabled">#CCCCCC</color>
+
+    <!-- Layout Backgrounds -->
+    <color name="blank_bg">#EFF2F7</color>
+    <color name="table_bg">#F8F8F8</color>
+
+    <!-- General Backgrounds -->
+    <color name="background">#FFFFFF</color>
+    <color name="surface">#F8F9FA</color>
+    <color name="on_surface">#212529</color>
+    <color name="text_muted">#6C757D</color>
 </resources>

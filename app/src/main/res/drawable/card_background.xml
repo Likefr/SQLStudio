@@ -1,0 +1,21 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 阴影层 -->
+    <item android:top="2dp" android:left="2dp" android:right="2dp" android:bottom="4dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#88CCCCCC"/>
+            <corners android:radius="8dp"/>
+        </shape>
+    </item>
+
+    <!-- 内容层 -->
+    <item android:top="0dp" android:left="0dp" android:right="0dp" android:bottom="0dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="linear"
+                android:angle="180"
+                android:startColor="?android:attr/background"
+                android:endColor="#badcff"/>
+            <corners android:radius="8dp"/>
+        </shape>
+    </item>
+</layer-list>

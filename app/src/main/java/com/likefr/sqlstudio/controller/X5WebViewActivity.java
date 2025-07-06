@@ -104,9 +104,9 @@ public class X5WebViewActivity extends AppCompatActivity implements IX5WebPageVi
 
 
     private void initTitle() {
-        StatusBarUtil.setColor(this, ContextCompat.getColor(this, R.color.purple_500), 0);
+        StatusBarUtil.setColor(this, ContextCompat.getColor(this, R.color.gray_500), 0);
         mProgressBar = findViewById(R.id.pb_progress);
-        mProgressBar.setColor(ContextCompat.getColor(this, R.color.purple_200), ContextCompat.getColor(this, R.color.purple_500));
+        mProgressBar.setColor(ContextCompat.getColor(this, R.color.primary_subtle), ContextCompat.getColor(this, R.color.gray_500));
         mProgressBar.show();
         webView = findViewById(R.id.webview_detail);
 

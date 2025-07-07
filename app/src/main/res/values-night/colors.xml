@@ -54,7 +54,7 @@
     <color name="gray_900">#C4CCD9</color>
 
     <!-- Backgrounds -->
-    <color name="background">#1A1D21</color> <!-- 主背景 -->
+    <color name="background">#1E1E1E</color> <!-- 主背景 -->
     <color name="surface">#262A2F</color> <!-- 表面层 -->
     <color name="on_surface">#E6E8EA</color> <!-- 表面文字 -->
 
@@ -71,7 +71,7 @@
     <color name="disabled">#4D4D4D</color>
 
     <!-- Layout Backgrounds -->
-    <color name="blank_bg">#1E2125</color>
+    <color name="blank_bg">#2E2E2E</color>
     <color name="table_bg">#2A2E33</color>
 
     <!-- Text -->

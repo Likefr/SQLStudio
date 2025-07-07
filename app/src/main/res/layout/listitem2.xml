@@ -50,7 +50,7 @@
                 android:layout_alignParentEnd="true"
                 android:layout_marginLeft="2dp"
                 android:layout_marginStart="2dp"
-                android:textColor="#FF34393F"
+                android:textColor="@color/text_muted"
                 android:textSize="12sp"/>
 
         <TextView
@@ -59,7 +59,7 @@
                 android:layout_height="wrap_content"
                 android:text="127.0.0.1:0000"
                 android:layout_toStartOf="@id/tvUser"
-                android:textColor="#FF34393F"
+                android:textColor="@color/text_muted"
                 android:textSize="14sp"/>
 
         <TextView
@@ -68,8 +68,7 @@
                 android:layout_height="wrap_content"
                 android:layout_below="@id/tvIpPort"
                 android:layout_marginTop="8dp"
-                android:text="杭州"
-                android:textColor="#FF34393F"
+                android:textColor="@color/text_muted"
                 android:textSize="12sp"/>
 
     </RelativeLayout>

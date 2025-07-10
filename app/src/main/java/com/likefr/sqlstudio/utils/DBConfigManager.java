@@ -64,6 +64,19 @@ public class DBConfigManager {
 //        }
     }
 
+    // ====== 更新历史记录中的一项 ======
+    public void updateHistoryConnection(int index, JSONObject newConfig) {
+        List<JSONObject> historyList = getHistoryConnectionList();
+
+        if (index >= 0 && index < historyList.size()) {
+            historyList.set(index, newConfig);
+
+            SharedPreferences.Editor editor = sharedPreferences.edit();
+            editor.putString(KEY_HISTORY_LIST, JSON.toJSONString(historyList));
+            editor.apply();
+        }
+    }
+
     // ====== 获取所有历史连接记录 ======
     public List<JSONObject> getHistoryConnectionList() {
         String json = sharedPreferences.getString(KEY_HISTORY_LIST, "[]");

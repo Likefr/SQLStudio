@@ -3,23 +3,29 @@ package com.likefr.sqlstudio;
 import android.app.ProgressDialog;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.os.Bundle;
 import android.os.Handler;
 import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.View;
+import android.widget.EditText;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
 import com.likefr.sqlstudio.adapter.RedEnvelopeAdapter;
 import com.likefr.sqlstudio.bean.DatabaseConnectionItem;
 import com.likefr.sqlstudio.controller.X5WebViewActivity;
 import com.likefr.sqlstudio.inteface.OnConnectResultListener;
 import com.likefr.sqlstudio.inteface.OnItemClickListener;
 import com.likefr.sqlstudio.sqlModel.PostgreSql;
+import com.likefr.sqlstudio.utils.DBConfigManager;
 import com.likefr.sqlstudio.widget.SlideRecyclerView;
 
 import java.util.ArrayList;
@@ -33,6 +39,9 @@ public class MainActivity extends AppCompatActivity {
     private Context mContext;
     public static boolean isLaunch = false;
     private ProgressDialog progressDialog;
+    private DBConfigManager dbConfigManager;
+    private List<DatabaseConnectionItem> list = new ArrayList<>();
+    private RedEnvelopeAdapter mAdapter;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -43,19 +52,23 @@ public class MainActivity extends AppCompatActivity {
         mRvOrder = findViewById(R.id.recyclerView);
         mRvOrder.setVerticalScrollBarEnabled(false);
         mRvOrder.setHorizontalScrollBarEnabled(false);
-        List<DatabaseConnectionItem> list = new ArrayList<DatabaseConnectionItem>();
-        list.add(new DatabaseConnectionItem("likefr.com", "5433", "next_ecdis", "postgres", "POIASD520.x"));
-        list.add(new DatabaseConnectionItem("192.168.31.113", "5433", "next_ecdis2", "postgres", "POIASD520.x"));
-        list.add(new DatabaseConnectionItem("192.168.31.113", "5433", "next_ecdis2", "postgres", "POIASD520.x"));
-        list.add(new DatabaseConnectionItem("192.168.31.113", "5433", "next_ecdis2", "postgres", "POIASD520.x"));
-        list.add(new DatabaseConnectionItem("192.168.31.113", "5433", "next_ecdis2", "postgres", "POIASD520.x"));
-        list.add(new DatabaseConnectionItem("192.168.31.113", "5433", "next_ecdis2", "postgres", "POIASD520.x"));
-        list.add(new DatabaseConnectionItem("192.168.31.113", "5433", "next_ecdis2", "postgres", "POIASD520.x"));
-        list.add(new DatabaseConnectionItem("192.168.31.113", "5433", "next_ecdis2", "postgres", "POIASD520.x"));
-        list.add(new DatabaseConnectionItem("192.168.31.113", "5433", "next_ecdis2", "postgres", "POIASD520.x"));
-
+        // 初始化 DBConfigManager
+        dbConfigManager = new DBConfigManager(this);
+        // 加载历史连接（如果存在）
+        List<JSONObject> historyList = dbConfigManager.getHistoryConnectionList();
+        if (historyList != null && !historyList.isEmpty()) {
+            for (JSONObject obj : historyList) {
+                list.add(new DatabaseConnectionItem(
+                        obj.getString("ip"),
+                        obj.getString("port"),
+                        obj.getString("database"),
+                        obj.getString("user"),
+                        obj.getString("password")
+                ));
+            }
+        }
         // 创建适配器
-        RedEnvelopeAdapter mAdapter = new RedEnvelopeAdapter(this, list);
+         mAdapter = new RedEnvelopeAdapter(this, list);
         mRvOrder.setLayoutManager(new LinearLayoutManager(this));
         mRvOrder.setAdapter(mAdapter);
         int verticalSpacing = getResources().getDimensionPixelSize(R.dimen.item_vertical_spacing); // 如 16dp
@@ -93,7 +106,7 @@ public class MainActivity extends AppCompatActivity {
                     @Override
                     public void onError(Exception e) {
                         if (progressDialog.isShowing()) progressDialog.dismiss();
-                        Toast.makeText(MainActivity.this, "连接失败: " + e.getLocalizedMessage(), Toast.LENGTH_SHORT).show();
+                        Toast.makeText(MainActivity.this, "" + e.getLocalizedMessage(), Toast.LENGTH_SHORT).show();
                     }
                 });
             }
@@ -110,8 +123,54 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public void onEditClick(int position) {
-                Toast.makeText(MainActivity.this, "修改第 " + position + " 项", Toast.LENGTH_SHORT).show();
+                DatabaseConnectionItem item = list.get(position);
+
+                View dialogView = getLayoutInflater().inflate(R.layout.dialog_connect, null);
+                EditText etIp = dialogView.findViewById(R.id.etIp);
+                EditText etPort = dialogView.findViewById(R.id.etPort);
+                EditText etDatabase = dialogView.findViewById(R.id.etDatabase);
+                EditText etUser = dialogView.findViewById(R.id.etUser);
+                EditText etPassword = dialogView.findViewById(R.id.etPassword);
+
+                etIp.setText(item.getIp());
+                etPort.setText(item.getPort());
+                etDatabase.setText(item.getDatabase());
+                etUser.setText(item.getUser());
+                etPassword.setText(item.getPassword());
+
+                new androidx.appcompat.app.AlertDialog.Builder(MainActivity.this)
+                        .setTitle("编辑数据库连接")
+                        .setView(dialogView)
+                        .setPositiveButton("保存", (dialog, which) -> {
+                            String newIp = etIp.getText().toString();
+                            String newPort = etPort.getText().toString();
+                            String newDatabase = etDatabase.getText().toString();
+                            String newUser = etUser.getText().toString();
+                            String newPassword = etPassword.getText().toString();
+
+                            item.setIp(newIp);
+                            item.setPort(newPort);
+                            item.setDatabase(newDatabase);
+                            item.setUser(newUser);
+                            item.setPassword(newPassword);
+
+                            mAdapter.notifyItemChanged(position);
+
+                            // 构造新的 JSONObject 并保存
+                            JSONObject updatedConfig = new JSONObject();
+                            updatedConfig.put("ip", newIp);
+                            updatedConfig.put("port", newPort);
+                            updatedConfig.put("database", newDatabase);
+                            updatedConfig.put("user", newUser);
+                            updatedConfig.put("password", newPassword);
+
+                            // 调用封装好的更新方法
+                            dbConfigManager.updateHistoryConnection(position, updatedConfig);
+                        })
+                        .setNegativeButton("取消", null)
+                        .show();
             }
+
 
             @Override
             public void onDeleteClick(int position) {
@@ -166,15 +225,57 @@ public class MainActivity extends AppCompatActivity {
         return true;
     }
 
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        int id = item.getItemId();
-        if (id == R.id.action_toggle_theme) {
-            toggleTheme();
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
+@Override
+public boolean onOptionsItemSelected(MenuItem item) {
+    int id = item.getItemId();
+    if (id == R.id.action_connect) {
+        showAddConnectionDialog(); // 打开新增连接对话框
+        return true;
+    } else if (id == R.id.action_toggle_theme) {
+        toggleTheme();
+        return true;
     }
+    return super.onOptionsItemSelected(item);
+}
+
+    private void showAddConnectionDialog() {
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_connect, null);
+
+        EditText etIp = dialogView.findViewById(R.id.etIp);
+        EditText etPort = dialogView.findViewById(R.id.etPort);
+        EditText etDatabase = dialogView.findViewById(R.id.etDatabase);
+        EditText etUser = dialogView.findViewById(R.id.etUser);
+        EditText etPassword = dialogView.findViewById(R.id.etPassword);
+
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("新建数据库连接")
+                .setView(dialogView)
+                .setPositiveButton("保存", (dialog, which) -> {
+                    String ip = etIp.getText().toString();
+                    String port = etPort.getText().toString();
+                    String database = etDatabase.getText().toString();
+                    String user = etUser.getText().toString();
+                    String password = etPassword.getText().toString();
+
+                    // 创建新的连接对象
+                    DatabaseConnectionItem newItem = new DatabaseConnectionItem(ip, port, database, user, password);
+                    list.add(newItem);
+                    mAdapter.notifyItemInserted(list.size() - 1);
+
+                    // 构造 JSONObject 并保存到 DBConfigManager
+                    JSONObject config = new JSONObject();
+                    config.put("ip", ip);
+                    config.put("port", port);
+                    config.put("database", database);
+                    config.put("user", user);
+                    config.put("password", password);
+
+                    dbConfigManager.addHistoryConnection(config);
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
 
     /**
      * 加载合适的主题（根据当前系统设置）
@@ -194,6 +295,7 @@ public class MainActivity extends AppCompatActivity {
                 isNightMode ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_NO
         );
     }
+
     public static void start(Context context) {
         context.startActivity(new Intent(context, MainActivity.class));
     }

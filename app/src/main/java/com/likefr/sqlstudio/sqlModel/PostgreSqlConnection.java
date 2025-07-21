@@ -3,6 +3,7 @@ package com.likefr.sqlstudio.sqlModel;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import com.likefr.sqlstudio.bean.DatabaseConnectionItem;
 import com.likefr.sqlstudio.inteface.OnConnectResultListener;
 import com.likefr.sqlstudio.inteface.OnExportResultListener;
 import com.likefr.sqlstudio.inteface.OnQueryResultListener;
@@ -15,51 +16,88 @@ import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class PostgreSql {
+public class PostgreSqlConnection {
+    // 连接信息
+    private final DatabaseConnectionItem databaseConnection;
+    private Connection conn;
+    private final ExecutorService executor = Executors.newFixedThreadPool(4);
 
-    public static String ip = "192.168.31.113";
-    public static String port = "5432";
-    public static String database = "postgres";
-    public static String user = "postgres";
-    public static String pw = "POIASD520.x";
 
-    private static Connection conn;
-    // 最多4个线程并发
-    private static final ExecutorService executor = Executors.newFixedThreadPool(4);
+    public PostgreSqlConnection(DatabaseConnectionItem databaseConnectionItem) {
+        databaseConnection = databaseConnectionItem;
+    }
 
+    public DatabaseConnectionItem getDatabaseConnection() {
+        return databaseConnection;
+    }
 
     /**
-     * 异步连接数据库，并通过回调通知结果
+     * 异步连接数据库，并通过回调通知结果 todo改成可以多个连接
      */
-    public static void connectDataBase(OnConnectResultListener listener) {
+    public void connect(OnConnectResultListener listener) {
+        databaseConnection.setConnectionId(UUID.randomUUID().toString());
         executor.execute(() -> {
             try {
+                // 使用适配 Android 的驱动类名
                 Class.forName("org.postgresql.Driver");
+
                 Properties props = new Properties();
-                props.setProperty("user", user);
-                props.setProperty("password", pw);
-                props.setProperty("connectTimeout", "5"); // 单位秒
-                conn = DriverManager.getConnection(
-                        "jdbc:postgresql://" + ip + ":" + port + "/" + database, props
-                );
+                props.setProperty("user", databaseConnection.getUser());
+                props.setProperty("password", databaseConnection.getPassword());
+                props.setProperty("connectTimeout", "5");
+
+                String url = databaseConnection.buildDatabaseUrl();
+                conn = DriverManager.getConnection(url, props);
                 conn.setAutoCommit(false);
 
-                // 回调主线程通知连接成功
                 if (conn != null && !conn.isClosed()) {
-                    new Handler(Looper.getMainLooper()).post(listener::onSuccess);
+                    new Handler(Looper.getMainLooper()).post(() -> listener.onSuccess(databaseConnection));
                     return;
                 }
 
-
-            } catch (SQLException | ClassNotFoundException e) {
-                // 回调主线程通知连接失败w
+            } catch (Exception e) {
                 new Handler(Looper.getMainLooper()).post(() -> listener.onError(e));
             }
         });
     }
 
+    /**
+     * 测试数据库连接是否成功
+     */
+    public void testConnection(OnConnectResultListener listener) {
+        executor.execute(() -> {
+            Connection testConn = null;
+            try {
+                Class.forName("org.postgresql.Driver");
 
-    private static void closeDataBase() {
+                Properties props = new Properties();
+                props.setProperty("user", databaseConnection.getUser());
+                props.setProperty("password", databaseConnection.getPassword());
+                props.setProperty("connectTimeout", "5");
+
+                String url = databaseConnection.buildDatabaseUrl();
+                testConn = DriverManager.getConnection(url, props);
+
+                if (testConn != null && !testConn.isClosed()) {
+                    new Handler(Looper.getMainLooper()).post(()->listener.onSuccess(databaseConnection));
+                    return;
+                }
+
+            } catch (Exception e) {
+                new Handler(Looper.getMainLooper()).post(() -> listener.onError(e));
+            } finally {
+                if (testConn != null) {
+                    try {
+                        testConn.close();
+                    } catch (SQLException ignored) {
+                    }
+                }
+            }
+        });
+    }
+
+
+    public void closeDataBase() {
         if (conn != null) {
             try {
                 conn.close();
@@ -71,10 +109,14 @@ public class PostgreSql {
         }
     }
 
+    /*获取当前连接唯一id*/
+    public String getConnectionId() {
+        return databaseConnection.getConnectionId();
+    }
     /**
      * 执行任意 SELECT SQL 并返回结果集
      */
-    public static void testQuery(OnQueryResultListener listener, String execSql) {
+    public void testQuery(OnQueryResultListener listener, String execSql) {
         executor.execute(() -> {
             List<Map<String, Object>> dataList = new ArrayList<>();
 
@@ -128,7 +170,7 @@ public class PostgreSql {
      *
      * @param sql
      */
-    public static void exportToCSV(String sql, String fileName, OnExportResultListener listener) {
+    public void exportToCSV(String sql, String fileName, OnExportResultListener listener) {
         executor.execute(() -> {
             List<Map<String, Object>> dataList = new ArrayList<>();
             try {
@@ -201,7 +243,7 @@ public class PostgreSql {
     /**
      * 将指定表导出为标准 SQL 文件（CREATE TABLE + INSERT INTO）
      */
-    public static void exportTableToSQL(String tableName, String fileName, OnExportResultListener listener) {
+    public void exportTableToSQL(String tableName, String fileName, OnExportResultListener listener) {
         executor.execute(() -> {
             try {
                 StringBuilder sqlBuilder = new StringBuilder();
@@ -252,11 +294,9 @@ public class PostgreSql {
     /**
      * 生成带字段注释、主键、默认值、表级注释的 CREATE TABLE 语句
      */
-    private static String generateCreateTableSQL(String tableName) throws SQLException {
+    private String generateCreateTableSQL(String tableName) throws SQLException {
         StringBuilder createTable = new StringBuilder();
         createTable.append("CREATE TABLE IF NOT EXISTS ").append(tableName).append(" (\n");
-
-        Connection conn = PostgreSql.conn;
 
         Statement stmt = conn.createStatement(ResultSet.TYPE_SCROLL_INSENSITIVE, ResultSet.CONCUR_READ_ONLY);
         String sql = "SELECT a.attname AS column_name, "
@@ -363,7 +403,7 @@ public class PostgreSql {
     }
 
 
-    private static String generateInsertDataSQL(String tableName) throws SQLException {
+    private String generateInsertDataSQL(String tableName) throws SQLException {
         StringBuilder insertSQL = new StringBuilder();
 
         Statement stmt = conn.createStatement();

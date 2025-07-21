@@ -5,7 +5,7 @@ import android.content.SharedPreferences;
 
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
-import com.likefr.sqlstudio.sqlModel.PostgreSql;
+import com.likefr.sqlstudio.sqlModel.PostgreSqlConnection;
 
 import java.util.List;
 
@@ -21,19 +21,6 @@ public class DBConfigManager {
         sharedPreferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     }
 
-    // ====== 保存最近一次连接配置 ======
-    public void saveLastConnectionConfig() {
-        JSONObject config = new JSONObject();
-        config.put("ip", PostgreSql.ip);
-        config.put("port", PostgreSql.port);
-        config.put("database", PostgreSql.database);
-        config.put("user", PostgreSql.user);
-        config.put("password", PostgreSql.pw);
-
-        SharedPreferences.Editor editor = sharedPreferences.edit();
-        editor.putString(KEY_LAST_CONFIG, config.toJSONString());
-        editor.apply();
-    }
 
     // ====== 获取上次保存的连接配置 ======
     public JSONObject getLastConnectionConfig() {

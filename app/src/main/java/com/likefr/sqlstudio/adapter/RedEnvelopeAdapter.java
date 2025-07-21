@@ -12,6 +12,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import com.likefr.sqlstudio.R;
 import com.likefr.sqlstudio.bean.DatabaseConnectionItem;
+import com.likefr.sqlstudio.common.DatabaseConnectionManager;
 import com.likefr.sqlstudio.inteface.ItemTouchMoveListener;
 import com.likefr.sqlstudio.inteface.OnItemClickListener;
 
@@ -66,10 +67,14 @@ public class RedEnvelopeAdapter extends RecyclerView.Adapter<RedEnvelopeAdapter.
 @Override
 public void onBindViewHolder(final MyViewHolder holder, int position) {
     DatabaseConnectionItem item = topIconData.get(position);
+    String connectionId = item.getConnectionId();
 
     holder.tvIpPort.setText(item.getIp() + ":" + item.getPort());
     holder.tvUser.setText(item.getUser());
     holder.tvDatabase.setText(item.getDatabase());
+    // ✅ 判断是否保持连接
+    boolean isConnected = DatabaseConnectionManager.getInstance().containsConnection(connectionId);
+    holder.vGreenDot.setVisibility(isConnected ? View.VISIBLE : View.GONE);
 
     // 设置左侧边框颜色
 //    holder.vLeftBorder.setBackgroundColor(R.color.blue_4E5988);
@@ -125,6 +130,7 @@ public void onBindViewHolder(final MyViewHolder holder, int position) {
         // 新增字段
         TextView tvIpPort, tvUser, tvDatabase;
         View vLeftBorder;
+        View vGreenDot;
         public MyViewHolder(@NonNull View itemView) {
             super(itemView);
 //
@@ -136,6 +142,7 @@ public void onBindViewHolder(final MyViewHolder holder, int position) {
             tvUser = itemView.findViewById(R.id.tvUser);
             tvDatabase = itemView.findViewById(R.id.tvDatabase);
 //            vLeftBorder = itemView.findViewById(R.id.v_left_border); // 获取左侧边框
+            vGreenDot = itemView.findViewById(R.id.v_green_dot);
 
             // item 点击事件
             mLlView.setOnClickListener(v -> {

@@ -1,6 +1,8 @@
 package com.likefr.sqlstudio.bean;
 
 public class DatabaseConnectionItem {
+//    连接实例id
+    private String connectionId;
     private String ip;
     private String port;
     private String database;
@@ -18,6 +20,14 @@ public class DatabaseConnectionItem {
         this.database = database;
         this.user = user;
         this.password = password;
+    }
+
+    public String getConnectionId() {
+        return connectionId;
+    }
+
+    public void setConnectionId(String connectionId) {
+        this.connectionId = connectionId;
     }
 
     // Getter 和 Setter 方法
@@ -76,5 +86,13 @@ public class DatabaseConnectionItem {
 
     public void setAlias(String alias) {
         this.alias = alias;
+    }
+
+    public String buildDatabaseUrl() {
+        if (database.isEmpty()) {
+            database = "postgres";
+        }
+        return "jdbc:postgresql://" + ip + ":" + port + "/" + database;
+
     }
 }

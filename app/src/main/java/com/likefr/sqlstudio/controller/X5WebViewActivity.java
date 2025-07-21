@@ -26,6 +26,8 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.likefr.sqlstudio.MainActivity;
 import com.likefr.sqlstudio.R;
+import com.likefr.sqlstudio.bean.DatabaseConnectionItem;
+import com.likefr.sqlstudio.common.DatabaseConnectionManager;
 import com.likefr.sqlstudio.config.FullscreenHolder;
 import com.likefr.sqlstudio.config.MyJavascriptInterface;
 import com.likefr.sqlstudio.config.MyWebChromeClient;
@@ -36,7 +38,7 @@ import com.likefr.sqlstudio.inteface.OnQueryResultListener;
 import com.likefr.sqlstudio.services.IX5WebPageView;
 import com.likefr.sqlstudio.services.MyX5WebChromeClient;
 import com.likefr.sqlstudio.services.MyX5WebViewClient;
-import com.likefr.sqlstudio.sqlModel.PostgreSql;
+import com.likefr.sqlstudio.sqlModel.PostgreSqlConnection;
 import com.likefr.sqlstudio.utils.CheckNetwork;
 import com.likefr.sqlstudio.utils.DBConfigManager;
 import com.likefr.sqlstudio.utils.StatusBarUtil;
@@ -187,93 +189,41 @@ public class X5WebViewActivity extends AppCompatActivity implements IX5WebPageVi
             isSidebarOpen = true;
         }
     }
-    private void initHandler() {
+private void initHandler() {
+    handler = new Handler(Looper.getMainLooper()) {
+        @Override
+        public void handleMessage(Message msg) {
+            switch (msg.what) {
 
-        handler = new Handler(Looper.getMainLooper()) {
 
-            @Override
-            public void handleMessage(Message msg) {
-                switch (msg.what) {
-                    case 4:
-                        JSONObject obj = (JSONObject) msg.obj;
-                        // 更新全局配置
-                        PostgreSql.ip = obj.getString("ip");
-                        PostgreSql.port = obj.getString("port");
-                        PostgreSql.database = obj.getString("database");
-                        PostgreSql.user = obj.getString("user");
-                        PostgreSql.pw = obj.getString("password");
+                case 5: // 执行 SQL 查询
+                    String exeSql = (String) msg.obj;
+                    String connId = "default"; // 前端需传入 connectionId
+                    PostgreSqlConnection conn = DatabaseConnectionManager.getInstance().getConnection(connId);
 
-                        PostgreSql.connectDataBase(new OnConnectResultListener() {
-                            @Override
-                            public void onSuccess() {
-//                            Toast.makeText(X5WebViewActivity.this, "连接成功", Toast.LENGTH_SHORT).show();
-
-                                // 保存本次连接信息
-                                DBConfigManager configManager = new DBConfigManager(X5WebViewActivity.this);
-                                configManager.saveLastConnectionConfig();
-
-                                // 同时加入历史记录
-                                JSONObject config = new JSONObject();
-                                config.put("ip", PostgreSql.ip);
-                                config.put("port", PostgreSql.port);
-                                config.put("database", PostgreSql.database);
-                                config.put("user", PostgreSql.user);
-                                config.put("password", PostgreSql.pw);
-                                configManager.addHistoryConnection(config);
-                                restoreHistory();
-                                initConnectSuccess(true);
-                            }
-
-                            @Override
-                            public void onError(Exception e) {
-                                Toast.makeText(X5WebViewActivity.this, "连接失败: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                                Log.e("PostgreSql", "连接异常", e);
-                                initConnectSuccess(false);
-                            }
-                        });
-                        break;
-
-                    case 5:
-                        String exeSql = (String) msg.obj;
-                        // 执行sql
-                        PostgreSql.testQuery(new OnQueryResultListener() {
+                    if (conn != null) {
+                        conn.testQuery(new OnQueryResultListener() {
                             @Override
                             public void onResult(List data) {
                                 emitExecuteSqlDataResult(data, exeSql);
-//                            WebTools.showToast("执行成功: 共" + data.size() + " 条数据");
                             }
 
                             @Override
                             public void onError(Exception exception) {
-                                WebTools.showToast("" + exception.getLocalizedMessage());
+                                WebTools.showToast(exception.getLocalizedMessage());
                             }
                         }, exeSql);
-                        break;
+                    } else {
+                        WebTools.showToast("连接不存在");
+                    }
+                    break;
 
-                    case 6:
-                        JSONObject indexConnectObj = (JSONObject) msg.obj;
-                        // 更新全局配置
-                        PostgreSql.ip = indexConnectObj.getString("ip");
-                        PostgreSql.port = indexConnectObj.getString("port");
-                        PostgreSql.database = indexConnectObj.getString("database");
-                        PostgreSql.user = indexConnectObj.getString("user");
-                        PostgreSql.pw = indexConnectObj.getString("password");
+                case 7: // 导出 CSV
+                    String tableName = (String) msg.obj;
+                    PostgreSqlConnection exportConn = DatabaseConnectionManager.getInstance().getConnection("default");
 
-                        PostgreSql.connectDataBase(new OnConnectResultListener() {
-                            @Override
-                            public void onSuccess() {
-                                connectSuccess(indexConnectObj.toJSONString());
-                            }
-
-                            @Override
-                            public void onError(Exception e) {
-                                connectSuccess(null);
-                            }
-                        });
-                        break;
-                    case 7:
-
-                        PostgreSql.exportToCSV((String) msg.obj, "bBook", new OnExportResultListener() {
+                    if (exportConn != null) {
+                        exportConn.exportToCSV(tableName, tableName, new OnExportResultListener() {
                             @Override
                             public void onSuccess(String filePath) {
                                 Toast.makeText(X5WebViewActivity.this, "导出成功: " + filePath, Toast.LENGTH_LONG).show();
@@ -284,10 +234,15 @@ public class X5WebViewActivity extends AppCompatActivity implements IX5WebPageVi
                                 Toast.makeText(X5WebViewActivity.this, "导出失败: " + e.getMessage(), Toast.LENGTH_LONG).show();
                             }
                         });
-                        break;
+                    }
+                    break;
 
-                    case 8:
-                        PostgreSql.exportTableToSQL((String) msg.obj, (String) msg.obj + new Date().getTime(), new OnExportResultListener() {
+                case 8: // 导出 SQL 文件
+                    String exportTableName = (String) msg.obj;
+                    PostgreSqlConnection exportSqlConn = DatabaseConnectionManager.getInstance().getConnection("default");
+
+                    if (exportSqlConn != null) {
+                        exportSqlConn.exportTableToSQL(exportTableName, exportTableName + new Date().getTime(), new OnExportResultListener() {
                             @Override
                             public void onSuccess(String filePath) {
                                 Toast.makeText(X5WebViewActivity.this, "导出SQL成功: " + filePath, Toast.LENGTH_LONG).show();
@@ -298,13 +253,13 @@ public class X5WebViewActivity extends AppCompatActivity implements IX5WebPageVi
                                 Toast.makeText(X5WebViewActivity.this, "导出SQL失败: " + e.getMessage(), Toast.LENGTH_LONG).show();
                             }
                         });
-
-                        break;
-                }
-
+                    }
+                    break;
             }
-        };
-    }
+        }
+    };
+}
+
 
     @Override
     public void showWebView() {

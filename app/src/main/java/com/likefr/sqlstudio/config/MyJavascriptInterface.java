@@ -82,30 +82,6 @@ public class MyJavascriptInterface {
         }
     }
 
-    /**
-     * 连接数据库到历史
-     */
-    @JavascriptInterface
-    public void sqlConnect(String strJson) {
-        JSONObject jsonObject = JSON.parseObject(strJson);
-        Message msg = new Message();
-        msg.what = 4;
-        msg.obj = jsonObject;
-        handler.sendMessage(msg);
-    }
-
-
-    /**
-     * 开启postgresql 连接实例
-     */
-    @JavascriptInterface
-    public void pgConnect(String map) {
-        JSONObject jsonObject = JSON.parseObject(map);
-        Message msg = new Message();
-        msg.what = 6;
-        msg.obj = jsonObject;
-        handler.sendMessage(msg);
-    }
 
     /**
      * 导出成csv格式的数据

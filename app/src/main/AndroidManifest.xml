@@ -36,6 +36,15 @@
                 android:name="com.squareup.leakcanary.internal.DisplayLeakActivity"
                 android:exported="true">
         </activity>
+
+        <activity android:name=".controller.TerminalActivity"
+                  android:exported="true"
+                  android:configChanges="orientation|screenSize|keyboardHidden"
+                  android:hardwareAccelerated="true"
+                  android:launchMode="singleTask"
+                  android:screenOrientation="portrait"/>
+
+
         <activity android:name=".controller.X5WebViewActivity"
                   android:exported="true"
                   android:configChanges="orientation|screenSize|keyboardHidden"

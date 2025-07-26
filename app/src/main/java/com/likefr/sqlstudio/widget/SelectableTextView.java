@@ -10,12 +10,9 @@ import android.text.method.ScrollingMovementMethod;
 import android.text.style.AbsoluteSizeSpan;
 import android.text.style.BackgroundColorSpan;
 import android.util.AttributeSet;
+import android.util.DisplayMetrics;
 import android.util.TypedValue;
-import android.view.ActionMode;
-import android.view.Menu;
-import android.view.MenuItem;
-import android.view.MotionEvent;
-import android.view.ScaleGestureDetector;
+import android.view.*;
 import androidx.appcompat.widget.AppCompatTextView;
 
 public class SelectableTextView extends AppCompatTextView {
@@ -31,6 +28,13 @@ public class SelectableTextView extends AppCompatTextView {
 
     public SelectableTextView(Context context) {
         super(context);
+        // 在 onCreate 方法中，初始化 outputTextView 之后添加以下代码
+        DisplayMetrics displayMetrics = getResources().getDisplayMetrics();
+        int screenWidth = displayMetrics.widthPixels;
+        ViewGroup.LayoutParams layoutParams = this.getLayoutParams();
+        layoutParams.width = screenWidth * 2; // 设置为屏幕宽度的两倍
+        this.setLayoutParams(layoutParams);
+
         init();
     }
 

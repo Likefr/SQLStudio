@@ -1,0 +1,16 @@
+<!-- styles.xml -->
+<resources>
+    <style name="TerminalText">
+        <item name="android:textColor">#cccccc</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textSize">11sp</item>
+    </style>
+
+    <style name="TerminalText.SQL">
+        <item name="android:textColor">#00ff88</item>
+    </style>
+
+    <style name="TerminalText.Error">
+        <item name="android:textColor">#ff6666</item>
+    </style>
+</resources>

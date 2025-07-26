@@ -28,6 +28,7 @@ import com.likefr.sqlstudio.inteface.OnConnectResultListener;
 import com.likefr.sqlstudio.inteface.OnItemClickListener;
 import com.likefr.sqlstudio.sqlModel.PostgreSqlConnection;
 import com.likefr.sqlstudio.utils.DBConfigManager;
+import com.likefr.sqlstudio.utils.WebTools;
 import com.likefr.sqlstudio.widget.SlideRecyclerView;
 import org.postgresql.util.PSQLException;
 
@@ -39,8 +40,10 @@ public class MainActivity extends AppCompatActivity {
     private boolean isNightMode = false;
     private SlideRecyclerView mRvOrder;
 
-    private Handler handler;
+    // 在 MainActivity 类中添加以下成员变量
+    private boolean isBackPressedOnce = false;
     private Context mContext;
+    private Handler backPressHandler = new Handler();
     public static boolean isLaunch = false;
     private ProgressDialog progressDialog;
     private DBConfigManager dbConfigManager;
@@ -142,7 +145,11 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onEditClick(int position) {
                 DatabaseConnectionItem item = list.get(position);
-
+                boolean isConnected = DatabaseConnectionManager.getInstance().containsConnection(item.getConnectionId());
+                if (isConnected) {
+                    WebTools.showToast("当前连接正在使用中，请先断开连接");
+                    return;
+                }
                 View dialogView = getLayoutInflater().inflate(R.layout.dialog_connect, null);
 
                 EditText etIp = dialogView.findViewById(R.id.etIp);
@@ -215,9 +222,17 @@ public class MainActivity extends AppCompatActivity {
                         .setTitle("提示")
                         .setMessage("确定要删除这项吗？")
                         .setPositiveButton("确定", (dialog, which) -> {
+//                            判断当前连接状态
+                            DatabaseConnectionItem databaseConnectionItem = list.get(position);
+                            boolean isConnected = DatabaseConnectionManager.getInstance().containsConnection(databaseConnectionItem.getConnectionId());
+                            if (isConnected) {
+                                WebTools.showToast("当前连接正在使用中，请先断开连接");
+                                return;
+                            }
                             // 用户点击“确定”，执行删除
                             list.remove(position);
                             mAdapter.notifyItemRemoved(position);
+                            dbConfigManager.deleteByIndexItem(position);
                             mAdapter.notifyItemRangeChanged(position, mAdapter.getItemCount());
                         })
                         .setNegativeButton("取消", null)
@@ -376,12 +391,35 @@ public class MainActivity extends AppCompatActivity {
         super.onDestroy();
         isLaunch = false;
     }
+    @Override
+    protected void onResume() {
+        super.onResume();
+        mAdapter.notifyDataSetChanged(); // ✅ 刷新整个列表，确保绿色点状态更新
+    }
 
+
+    // 修改 onKeyDown 方法
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if (keyCode == KeyEvent.KEYCODE_BACK) {
-            finish();
-            return true;//返回true不在往下运行
+            if (!isBackPressedOnce) {
+                isBackPressedOnce = true;
+                Toast exitToast = WebTools.showToast("再按一次退出应用");
+
+                backPressHandler.postDelayed(() -> {
+                    isBackPressedOnce = false;
+                    if (exitToast != null) {
+                        exitToast.cancel();
+                    }
+                }, 2000); // 2秒内需要再次按下返回键
+
+                return true;
+            } else {
+                backPressHandler.removeCallbacksAndMessages(null);
+                finish();
+                System.exit(0); // 完全退出应用
+                return true;
+            }
         }
         return super.onKeyDown(keyCode, event);
     }

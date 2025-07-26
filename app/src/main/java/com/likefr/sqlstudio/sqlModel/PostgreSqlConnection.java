@@ -98,16 +98,19 @@ public class PostgreSqlConnection {
 
 
     public void closeDataBase() {
-        if (conn != null) {
-            try {
-                conn.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
-            } finally {
-                conn = null;
+        executor.execute(() -> {
+            if (conn != null) {
+                try {
+                    conn.close();
+                } catch (SQLException e) {
+                    e.printStackTrace();
+                }finally {
+                    conn = null;
+                }
             }
-        }
+        });
     }
+
 
     /*获取当前连接唯一id*/
     public String getConnectionId() {

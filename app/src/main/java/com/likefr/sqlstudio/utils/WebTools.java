@@ -178,9 +178,12 @@ public class WebTools {
         return (int) (dpValue * scale + 0.5f);
     }
 
-    public static void showToast(String content) {
+    public static Toast showToast(String content) {
         if (!TextUtils.isEmpty(content)) {
-            Toast.makeText(App.getInstance(), content, Toast.LENGTH_SHORT).show();
+            Toast toast = Toast.makeText(App.getInstance(), content, Toast.LENGTH_SHORT);
+            toast.show();
+            return toast;
         }
+        return null;
     }
 }

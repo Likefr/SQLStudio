@@ -1,0 +1,10 @@
+<!-- res/layout/item_table_row.xml -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:orientation="horizontal"
+              android:padding="4dp"
+              android:background="#1e1e1e">
+
+    <!-- 动态列数，通过代码添加 -->
+</LinearLayout>

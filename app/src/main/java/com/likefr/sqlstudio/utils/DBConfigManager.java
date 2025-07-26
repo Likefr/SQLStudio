@@ -70,6 +70,20 @@ public class DBConfigManager {
         return JSON.parseArray(json, JSONObject.class);
     }
 
+    // ====== 删除 ======
+// ====== 删除指定索引的历史记录 ======
+    public void deleteByIndexItem(Integer index) {
+        List<JSONObject> historyList = getHistoryConnectionList();
+
+        if (index != null && index >= 0 && index < historyList.size()) {
+            historyList.remove(index.intValue());
+
+            SharedPreferences.Editor editor = sharedPreferences.edit();
+            editor.putString(KEY_HISTORY_LIST, JSON.toJSONString(historyList));
+            editor.apply();
+        }
+    }
+
     // ====== 清除所有历史记录 ======
     public void clearHistoryConnections() {
         SharedPreferences.Editor editor = sharedPreferences.edit();

@@ -163,7 +163,7 @@ public class MainActivity extends AppCompatActivity {
                 Button btnSave = dialogView.findViewById(R.id.save);
 
                 // 隐藏“测试连接”按钮
-                btnTestConnection.setVisibility(View.GONE);
+//                btnTestConnection.setVisibility(View.GONE);
 
                 // 设置输入框内容
                 etIp.setText(item.getIp());
@@ -176,6 +176,34 @@ public class MainActivity extends AppCompatActivity {
                         .setTitle("编辑数据库连接")
                         .setView(dialogView)
                         .create();
+
+                // 设置按钮点击事件
+                btnTestConnection.setOnClickListener(v -> {
+                    String ip = etIp.getText().toString();
+                    String port = etPort.getText().toString();
+                    String database = etDatabase.getText().toString();
+                    String user = etUser.getText().toString();
+                    String password = etPassword.getText().toString();
+
+                    // 临时设置 PostgreSql 的配置用于测试连接
+                    DatabaseConnectionItem databaseConnectionItem = new DatabaseConnectionItem(ip, port, database, user, password);
+
+                    // 调用测试连接方法
+                    PostgreSqlConnection postgreSqlConnection = new PostgreSqlConnection(databaseConnectionItem);
+                    postgreSqlConnection.testConnection(new OnConnectResultListener() {
+                        @Override
+                        public void onSuccess(DatabaseConnectionItem databaseConnectionItem1) {
+                            Toast.makeText(MainActivity.this, "连接测试成功！", Toast.LENGTH_SHORT).show();
+                        }
+
+                        @Override
+                        public void onError(Exception e) {
+                            Toast.makeText(MainActivity.this, "连接测试失败: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                        }
+                    });
+                });
+
+
 
                 // 设置取消按钮点击事件
                 btnCancel.setOnClickListener(v -> dialog.dismiss());

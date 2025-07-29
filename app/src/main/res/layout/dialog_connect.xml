@@ -29,8 +29,7 @@
         android:id="@+id/etPassword"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="密码"
-        android:inputType="textPassword" />
+        android:hint="密码"/>
     <EditText
             android:id="@+id/etDatabase"
             android:layout_width="match_parent"

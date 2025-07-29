@@ -20,13 +20,13 @@ import com.likefr.sqlstudio.bean.DatabaseConnectionItem;
 import com.likefr.sqlstudio.common.DatabaseConnectionManager;
 import com.likefr.sqlstudio.inteface.OnQueryResultListener;
 import com.likefr.sqlstudio.sqlModel.PostgreSqlConnection;
-import com.likefr.sqlstudio.widget.ColumnResizeTouchListener;
+import com.likefr.sqlstudio.widget.CollapsibleTableContainer;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
 
 public class TerminalActivity extends AppCompatActivity {
 
@@ -35,7 +35,11 @@ public class TerminalActivity extends AppCompatActivity {
     private String connectionId;
     // 保存SQL命令视图的引用
     private View lastSqlCommandView;
-       private LinearLayout containerLayout; // 用于容纳动态插入的视图
+    private LinearLayout containerLayout; // 用于容纳动态插入的视图
+
+    // 保存当前展开的表格容器列表
+    private List<CollapsibleTableContainer> collapsibleTables = new ArrayList<>();
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -74,6 +78,9 @@ public class TerminalActivity extends AppCompatActivity {
     }
 
     private void executeSQL(String sql) {
+        // 在执行新SQL之前，折叠所有现有的表格
+        collapseAllTables();
+
         // 添加SQL命令并保存视图引用
         lastSqlCommandView = addOutputLine("> " + sql, "sql");
 
@@ -83,7 +90,7 @@ public class TerminalActivity extends AppCompatActivity {
             return;
         }
 
-        conn.testQuery(new OnQueryResultListener() {
+        conn.executeSQL(new OnQueryResultListener() {
             @Override
             public void onResult(List data) {
                 if (data != null && !data.isEmpty()) {
@@ -102,128 +109,20 @@ public class TerminalActivity extends AppCompatActivity {
     }
 
     private void addTableResult(List<?> data) {
-        // 创建表格布局
-        TableLayout tableLayout = new TableLayout(this);
-        tableLayout.setStretchAllColumns(false); // 不自动拉伸列
+        // 创建可折叠的表格容器
+        CollapsibleTableContainer tableContainer = new CollapsibleTableContainer(this, data, this);
 
-        // 设置表格样式
-        tableLayout.setBackgroundColor(Color.parseColor("#1e1e1e"));
-
-        // 为表格创建独立的横向滚动容器
-        HorizontalScrollView tableScrollView = new HorizontalScrollView(this);
-
-        // 添加表头
-        if (!data.isEmpty()) {
-            Map<String, Object> firstRow = (Map<String, Object>) data.get(0);
-            List<String> columnNames = new ArrayList<>(firstRow.keySet());
-
-            // 创建表头行
-            TableRow headerRow = new TableRow(this);
-            headerRow.setBackgroundColor(Color.parseColor("#2e2e2e"));
-
-            for (int i = 0; i < columnNames.size(); i++) {
-                String columnName = columnNames.get(i);
-
-                // 创建包含文本和调整手柄的容器
-                LinearLayout headerContainer = new LinearLayout(this);
-                headerContainer.setOrientation(LinearLayout.HORIZONTAL);
-                headerContainer.setBackgroundColor(Color.parseColor("#2e2e2e"));
-
-                TextView headerText = new TextView(this);
-                headerText.setText(columnName);
-                headerText.setTextColor(Color.parseColor("#00ff88")); // 绿色
-                headerText.setTypeface(Typeface.MONOSPACE);
-                headerText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-                headerText.setPadding(10, 10, 5, 10);
-                // 让文本占据剩余空间
-                headerText.setLayoutParams(new LinearLayout.LayoutParams(
-                        0,
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        1.0f
-                ));
-
-                // 添加调整手柄指示器
-                View resizeHandle = new View(this);
-                resizeHandle.setBackgroundColor(Color.parseColor("#555555")); // 灰色分隔线
-                LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(
-                        2, // 2像素宽
-                        ViewGroup.LayoutParams.MATCH_PARENT
-                );
-                dividerParams.setMargins(2, 5, 2, 5); // 上下留白
-                resizeHandle.setLayoutParams(dividerParams);
-
-                headerContainer.addView(headerText);
-                headerContainer.addView(resizeHandle);
-
-                // 设置初始宽度
-                TableRow.LayoutParams params = new TableRow.LayoutParams(
-                        dpToPx(120), // 初始宽度120dp
-                        ViewGroup.LayoutParams.WRAP_CONTENT
-                );
-                headerContainer.setLayoutParams(params);
-
-                // 添加拖拽监听器到表头容器，传入 tableScrollView
-                headerContainer.setOnTouchListener(new ColumnResizeTouchListener(i, tableLayout, tableScrollView, resizeHandle));
-
-                headerRow.addView(headerContainer);
-            }
-            tableLayout.addView(headerRow);
-
-            // 添加数据行
-            for (Object rowDataObj : data) {
-                Map<String, Object> rowData = (Map<String, Object>) rowDataObj;
-                TableRow dataRow = new TableRow(this);
-
-                // 交替行颜色
-                if (tableLayout.getChildCount() % 2 == 0) {
-                    dataRow.setBackgroundColor(Color.parseColor("#252525"));
-                } else {
-                    dataRow.setBackgroundColor(Color.parseColor("#1e1e1e"));
-                }
-
-                for (int i = 0; i < columnNames.size(); i++) {
-                    String columnName = columnNames.get(i);
-                    TextView dataText = new TextView(this);
-                    Object value = rowData.get(columnName);
-                    String displayValue = value == null ? "NULL" : value.toString();
-                    dataText.setText(displayValue);
-                    dataText.setTextColor(Color.parseColor("#cccccc")); // 灰色
-                    dataText.setTypeface(Typeface.MONOSPACE);
-                    dataText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
-                    dataText.setPadding(10, 10, 10, 10);
-
-                    // 设置与表头相同的初始宽度
-                    TableRow.LayoutParams params = new TableRow.LayoutParams(
-                            dpToPx(120), // 与表头相同的初始宽度
-                            ViewGroup.LayoutParams.WRAP_CONTENT
-                    );
-                    dataText.setLayoutParams(params);
-
-                    dataRow.addView(dataText);
-                }
-                tableLayout.addView(dataRow);
-            }
-        }
-
-        // 设置表格宽度为较大值，以便支持水平滚动
-        DisplayMetrics displayMetrics = getResources().getDisplayMetrics();
-        int screenWidth = displayMetrics.widthPixels;
-        TableLayout.LayoutParams tableLayoutParams = new TableLayout.LayoutParams(
-                screenWidth * 3, // 更宽一些以支持更多列
-                ViewGroup.LayoutParams.WRAP_CONTENT
+        // 设置容器参数
+        LinearLayout.LayoutParams containerParams = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
         );
-        tableLayout.setLayoutParams(tableLayoutParams);
+        tableContainer.setLayoutParams(containerParams);
 
-        tableScrollView.addView(tableLayout);
+        containerLayout.addView(tableContainer);
 
-        // 设置横向滚动视图的参数
-        LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
-        tableScrollView.setLayoutParams(scrollParams);
-
-        containerLayout.addView(tableScrollView);
+        // 将新的表格容器添加到列表中
+        collapsibleTables.add(tableContainer);
 
         // 滚动到对应的SQL命令位置
         if (lastSqlCommandView != null) {
@@ -231,11 +130,28 @@ public class TerminalActivity extends AppCompatActivity {
         }
     }
 
+    // 折叠所有表格
+    private void collapseAllTables() {
+        for (CollapsibleTableContainer table : collapsibleTables) {
+            if (table.isExpanded()) {
+                table.setExpanded(false);
+            }
+        }
+    }
 
-
+    // 移除已销毁的表格引用（防止内存泄漏）
+    private void removeDestroyedTables() {
+        Iterator<CollapsibleTableContainer> iterator = collapsibleTables.iterator();
+        while (iterator.hasNext()) {
+            CollapsibleTableContainer table = iterator.next();
+            if (table.getParent() == null) {
+                iterator.remove();
+            }
+        }
+    }
 
     // 辅助方法：dp转px
-    private int dpToPx(int dp) {
+    public int dpToPx(int dp) {
         return (int) TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP,
                 dp,
@@ -276,7 +192,8 @@ public class TerminalActivity extends AppCompatActivity {
         }
 
         ssb.setSpan(new StyleSpan(Typeface.MONOSPACE.getStyle()), 0, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        ssb.setSpan(new AbsoluteSizeSpan(11, true), 0, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); // 11sp
+//       文字大小
+        ssb.setSpan(new AbsoluteSizeSpan(12, true), 0, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); // 11sp
 
         // 为文本输出创建独立的横向滚动容器
         HorizontalScrollView textScrollView = new HorizontalScrollView(this);
@@ -387,7 +304,7 @@ public class TerminalActivity extends AppCompatActivity {
         textView.setText(welcome);
         textView.setTextColor(Color.parseColor("#cccccc")); // 白色
         textView.setTypeface(Typeface.MONOSPACE);
-        textView.setTextSize(16); // 设置字体大小
+        textView.setTextSize(15); // 设置字体大小
 
         // 设置宽度为屏幕宽度的两倍，以便支持水平滚动
         DisplayMetrics displayMetrics = getResources().getDisplayMetrics();
@@ -406,6 +323,7 @@ public class TerminalActivity extends AppCompatActivity {
 
         containerLayout.addView(welcomeScrollView);
     }
+
     @Override
     public void onBackPressed() {
         new androidx.appcompat.app.AlertDialog.Builder(this).setTitle("提示").setMessage("是否保持数据库连接？").setPositiveButton("保持连接", (dialog, which) -> finish()).setNegativeButton("断开连接", (dialog, which) -> {
@@ -417,5 +335,4 @@ public class TerminalActivity extends AppCompatActivity {
                 }).setCancelable(false) // 🔐 禁止点击外部取消对话框
                 .show();
     }
-
 }

@@ -169,6 +169,80 @@ public class PostgreSqlConnection {
     }
 
     /**
+ * 执行任意 SQL 语句，自动判断是查询还是更新操作
+ */
+public void executeSQL(OnQueryResultListener listener, String execSql) {
+    executor.execute(() -> {
+        try {
+            Statement statement = conn.createStatement();
+
+            String trimmedSql = execSql.trim().toUpperCase();
+
+            if (trimmedSql.startsWith("SELECT")) {
+                // 处理查询语句
+                ResultSet resultSet = statement.executeQuery(execSql);
+                ResultSetMetaData metaData = resultSet.getMetaData();
+                int columnCount = metaData.getColumnCount();
+
+                List<Map<String, Object>> dataList = new ArrayList<>();
+                while (resultSet.next()) {
+                    Map<String, Object> row = new LinkedHashMap<>();
+                    for (int i = 1; i <= columnCount; i++) {
+                        String columnName = metaData.getColumnName(i);
+                        Object value = resultSet.getObject(i);
+                        row.put(columnName, value);
+                    }
+                    dataList.add(row);
+                }
+
+                new Handler(Looper.getMainLooper()).post(() -> {
+                    if (listener != null) {
+                        listener.onResult(dataList);
+                    }
+                });
+            } else {
+                // 处理更新语句 (INSERT, UPDATE, DELETE等)
+                int updateCount = statement.executeUpdate(execSql);
+
+                // 提交事务
+                conn.commit();
+
+                // 返回影响的行数
+                List<Map<String, Object>> result = new ArrayList<>();
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("updateCount", updateCount);
+                result.add(row);
+
+                new Handler(Looper.getMainLooper()).post(() -> {
+                    if (listener != null) {
+                        listener.onResult(result);
+                    }
+                });
+            }
+
+        } catch (SQLException e) {
+            // 事务回滚
+            if (Objects.nonNull(conn)) {
+                try {
+                    if (!conn.isClosed() && !conn.getAutoCommit()) {
+                        conn.rollback();
+                    }
+                } catch (SQLException rollbackEx) {
+                    rollbackEx.printStackTrace();
+                }
+            }
+
+            e.printStackTrace();
+            new Handler(Looper.getMainLooper()).post(() -> {
+                if (listener != null) {
+                    listener.onError(e);
+                }
+            });
+        }
+    });
+}
+
+    /**
      * 导出查询结果为 CSV 文件
      *
      * @param sql

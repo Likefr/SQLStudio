@@ -107,45 +107,45 @@ public class SelectableTextView extends AppCompatTextView {
     }
 
     // 缩放监听器
-private class ScaleListener extends ScaleGestureDetector.SimpleOnScaleGestureListener {
-    private float scaleFactor = 1.0f;
-    private int baseTextSizeSp = 11; // 初始字体大小（sp）
-    private int currentTextSizeSp = baseTextSizeSp;
+    private class ScaleListener extends ScaleGestureDetector.SimpleOnScaleGestureListener {
+        private float scaleFactor = 1.0f;
+        private int baseTextSizeSp = 11; // 初始字体大小（sp）
+        private int currentTextSizeSp = baseTextSizeSp;
 
-    @Override
-    public boolean onScale(ScaleGestureDetector detector) {
-        scaleFactor *= detector.getScaleFactor();
+        @Override
+        public boolean onScale(ScaleGestureDetector detector) {
+            scaleFactor *= detector.getScaleFactor();
 
-        currentTextSizeSp = (int) (baseTextSizeSp * scaleFactor);
-        currentTextSizeSp = Math.max((int) MIN_TEXT_SIZE, Math.min(currentTextSizeSp, (int) MAX_TEXT_SIZE));
+            currentTextSizeSp = (int) (baseTextSizeSp * scaleFactor);
+            currentTextSizeSp = Math.max((int) MIN_TEXT_SIZE, Math.min(currentTextSizeSp, (int) MAX_TEXT_SIZE));
 
-        applyNewTextSize(currentTextSizeSp);
-        return true;
-    }
-
-    private void applyNewTextSize(int sizeSp) {
-        CharSequence text = getText();
-        if (!(text instanceof Spannable)) {
-            // 如果不是 Spannable，先转成 Spannable
-            setText(new SpannableStringBuilder(text));
-            text = getText();
+            applyNewTextSize(currentTextSizeSp);
+            return true;
         }
 
-        Spannable spannable = (Spannable) text;
+        private void applyNewTextSize(int sizeSp) {
+            CharSequence text = getText();
+            if (!(text instanceof Spannable)) {
+                // 如果不是 Spannable，先转成 Spannable
+                setText(new SpannableStringBuilder(text));
+                text = getText();
+            }
 
-        // 移除旧的 AbsoluteSizeSpan
-        AbsoluteSizeSpan[] oldSpans = spannable.getSpans(0, text.length(), AbsoluteSizeSpan.class);
-        for (AbsoluteSizeSpan span : oldSpans) {
-            spannable.removeSpan(span);
+            Spannable spannable = (Spannable) text;
+
+            // 移除旧的 AbsoluteSizeSpan
+            AbsoluteSizeSpan[] oldSpans = spannable.getSpans(0, text.length(), AbsoluteSizeSpan.class);
+            for (AbsoluteSizeSpan span : oldSpans) {
+                spannable.removeSpan(span);
+            }
+
+            // 添加新的 AbsoluteSizeSpan
+            spannable.setSpan(new AbsoluteSizeSpan(sizeSp, true),
+                    0, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+
+            setText(spannable);
         }
-
-        // 添加新的 AbsoluteSizeSpan
-        spannable.setSpan(new AbsoluteSizeSpan(sizeSp, true),
-                0, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-
-        setText(spannable);
     }
-}
 
 
     private int getCharIndex(Layout layout, int x, int y) {

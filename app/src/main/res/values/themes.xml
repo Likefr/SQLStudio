@@ -1,52 +1,44 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Theme.Pgapk" parent="Theme.MaterialComponents.DayNight.DarkActionBar">
-        <!-- Primary brand color -->
-        <item name="colorPrimary">@color/primary</item>
-        <item name="colorPrimaryVariant">@color/primary_subtle</item>
-        <item name="colorOnPrimary">@color/light</item>
-
-        <!-- Secondary brand color -->
-        <item name="colorSecondary">@color/secondary</item>
-        <item name="colorSecondaryVariant">@color/secondary_subtle</item>
-        <item name="colorOnSecondary">@color/light</item>
-
-        <!-- Status bar color -->
-        <item name="android:statusBarColor">?attr/colorPrimaryVariant</item>
-
-        <!-- Background color -->
-        <item name="android:windowBackground">@color/background</item>
-
-        <!-- Text colors -->
-        <item name="android:textColorPrimary">@color/dark</item>
-        <item name="android:textColorSecondary">@color/text_muted</item>
-
-        <!-- Surface and UI components -->
-        <item name="colorSurface">@color/surface</item>
-        <item name="colorOnSurface">@color/on_surface</item>
-
-        <!-- Error & others -->
-        <item name="colorError">@color/danger</item>
-        <item name="colorOnError">@color/light</item>
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.SQLStudio" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/supabase_green</item>
+        <item name="colorOnPrimary">@color/supabase_white</item>
+        <item name="colorPrimaryContainer">@color/supabase_surface</item>
+        <item name="colorOnPrimaryContainer">@color/supabase_white</item>
+        <item name="colorSecondary">@color/supabase_green</item>
+        <item name="colorOnSecondary">@color/supabase_white</item>
+        <item name="android:colorBackground">@color/supabase_bg</item>
+        <item name="colorOnBackground">@color/supabase_white</item>
+        <item name="colorSurface">@color/supabase_bg</item>
+        <item name="colorOnSurface">@color/supabase_white</item>
+        <item name="colorSurfaceVariant">@color/supabase_surface</item>
+        <item name="colorOnSurfaceVariant">@color/supabase_gray_light</item>
+        <item name="colorOutline">@color/supabase_gray</item>
+        <item name="colorError">@color/status_red</item>
+        <item name="colorErrorContainer">@color/supabase_surface</item>
+        <item name="colorOnErrorContainer">@color/supabase_white</item>
+        <item name="android:statusBarColor">@color/supabase_bg</item>
+        <item name="android:navigationBarColor">@color/supabase_bg</item>
     </style>
 
-    <!-- Webview Theme -->
-    <style name="Theme.MyWebX5" parent="Theme.MaterialComponents.Light.NoActionBar">
-        <!-- Primary brand color -->
-        <item name="colorPrimary">@color/primary</item>
-        <item name="colorPrimaryVariant">@color/primary_subtle</item>
-        <item name="colorOnPrimary">@color/light</item>
-
-        <!-- Secondary brand color -->
-        <item name="colorSecondary">@color/secondary</item>
-        <item name="colorSecondaryVariant">@color/secondary_subtle</item>
-        <item name="colorOnSecondary">@color/dark</item>
-
-        <!-- Status bar color -->
-        <item name="android:statusBarColor" tools:targetApi="l">?attr/colorPrimaryVariant</item>
-
-        <!-- Customize your theme here -->
-        <item name="android:windowTranslucentStatus">false</item> <!-- 沉浸状态栏 -->
-        <item name="android:windowTranslucentNavigation">false</item> <!-- 不沉浸底栏 -->
+    <style name="Theme.SQLStudio.Dark" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/supabase_green</item>
+        <item name="colorOnPrimary">@color/supabase_white</item>
+        <item name="colorPrimaryContainer">@color/supabase_surface</item>
+        <item name="colorOnPrimaryContainer">@color/supabase_white</item>
+        <item name="colorSecondary">@color/supabase_green</item>
+        <item name="colorOnSecondary">@color/supabase_white</item>
+        <item name="android:colorBackground">@color/supabase_bg</item>
+        <item name="colorOnBackground">@color/supabase_white</item>
+        <item name="colorSurface">@color/supabase_bg</item>
+        <item name="colorOnSurface">@color/supabase_white</item>
+        <item name="colorSurfaceVariant">@color/supabase_surface</item>
+        <item name="colorOnSurfaceVariant">@color/supabase_gray_light</item>
+        <item name="colorOutline">@color/supabase_gray</item>
+        <item name="colorError">@color/status_red</item>
+        <item name="colorErrorContainer">@color/supabase_surface</item>
+        <item name="colorOnErrorContainer">@color/supabase_white</item>
+        <item name="android:statusBarColor">@color/supabase_bg</item>
+        <item name="android:navigationBarColor">@color/supabase_bg</item>
     </style>
 </resources>

@@ -1,15 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">SQL Studio</string>
-    <string name="action_settings">Settings</string>
-    <string name="action_share">分享</string>
-<string name="ascii_art">
-    ______     ______     __            ______     ______   __  __     _____     __     ______\\\\n
-    /\  ___\   /\  __ \   /\ \          /\  ___\   /\__  _\ /\ \/\ \   /\  __-.  /\ \   /\  __ \\\\n
-     \ \___  \  \ \ \/\_\  \ \ \____     \ \___  \  \/_/\ \/ \ \ \_\ \  \ \ \/\ \ \ \ \  \ \ \/\\\\\n
-      \/\_____\  \ \___\_\  \ \_____\     \/\_____\    \ \_\  \ \_____\  \ \____-  \ \_\  \ \_____\\\\n
-       \/_____/   \/___/_/   \/_____/      \/_____/     \/_/   \/_____/   \/____/   \/_/   \/_____/
-</string>
-
-
-
+    <string name="no_connections">暂无数据库连接</string>
+    <string name="no_connections_hint">点击右下角按钮创建第一个连接</string>
+    <string name="new_connection">新建连接</string>
+    <string name="edit_connection">编辑连接</string>
+    <string name="save">保存</string>
+    <string name="cancel">取消</string>
+    <string name="delete">删除</string>
+    <string name="test_connection">测试连接</string>
+    <string name="connecting">正在连接…</string>
+    <string name="connection_success">连接成功</string>
+    <string name="delete_confirm">确定要删除「%s」吗？</string>
+    <string name="sql_hint">输入 SQL…</string>
+    <string name="execute">执行</string>
+    <string name="clear_screen">清屏</string>
+    <string name="settings">设置</string>
+    <string name="about">关于</string>
 </resources>

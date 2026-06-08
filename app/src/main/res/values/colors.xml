@@ -1,91 +1,71 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Base Colors -->
-    <color name="primary">#FF0D6EFD</color> <!-- 蓝色主色调 -->
-    <color name="secondary">#FF6C757D</color> <!-- 灰色辅助色 -->
-    <color name="success">#FF198754</color> <!-- 绿色成功状态 -->
-    <color name="info">#FF0DCAF0</color> <!-- 浅蓝信息提示 -->
-    <color name="warning">#FFFFC107</color> <!-- 黄色警告 -->
-    <color name="danger">#FFDC3545</color> <!-- 红色错误/危险 -->
-    <color name="light">#FFF8F9FA</color> <!-- 浅灰背景 -->
-    <color name="dark">#FF212529</color> <!-- 深灰文字 -->
-    <color name="white">#FFFFFFFF</color> <!-- 深灰文字 -->
+    <!-- Supabase terminal palette -->
+    <color name="supabase_bg">#0D0D0D</color>
+    <color name="supabase_surface">#18181B</color>
+    <color name="supabase_green">#3ECF8E</color>
+    <color name="supabase_green_dark">#2DA670</color>
+    <color name="supabase_gray">#45565A</color>
+    <color name="supabase_gray_light">#A1A1AA</color>
+    <color name="supabase_white">#FFFFFF</color>
+    <color name="supabase_border">#141416</color>
 
-    <!-- 基础色(带透明)-->
-    <color name="primary_subtle">#880D6EFD</color>
-    <color name="secondary_subtle">#886C757D</color>
-    <color name="success_subtle">#88198754</color>
-    <color name="info_subtle">#880DCAF0</color>
-    <color name="warning_subtle">#88FFC107</color>
-    <color name="danger_subtle">#88DC3545</color>
-    <color name="light_subtle">#88F8F9FA</color>
-    <color name="dark_subtle">#88212529</color>
+    <!-- Semantic aliases -->
+    <color name="status_green">#3ECF8E</color>
+    <color name="status_yellow">#F59E0B</color>
+    <color name="status_red">#EF4444</color>
+    <color name="sql_command">#3ECF8E</color>
+    <color name="sql_error">#EF4444</color>
+    <color name="sql_result">#A1A1AA</color>
 
-    <!-- Border Colors -->
-    <color name="primary_border">#AA0D6EFD</color>
-    <color name="secondary_border">#AA6C757D</color>
-    <color name="success_border">#AA198754</color>
-    <color name="info_border">#AA0DCAF0</color>
-    <color name="warning_border">#AAFFC107</color>
-    <color name="danger_border">#AADC3545</color>
-    <color name="light_border">#AAA9A9A9</color> <!-- $gray-200 -->
-    <color name="dark_border">#AA343A40</color> <!-- $gray-800 -->
+    <!-- Legacy refs kept for StructureSyncActivity (do not modify) -->
+    <color name="md_theme_light_primary">#3ECF8E</color>
+    <color name="md_theme_light_onPrimary">#FFFFFF</color>
+    <color name="md_theme_light_primaryContainer">#18181B</color>
+    <color name="md_theme_light_onPrimaryContainer">#FFFFFF</color>
+    <color name="md_theme_light_secondary">#3ECF8E</color>
+    <color name="md_theme_light_onSecondary">#FFFFFF</color>
+    <color name="md_theme_light_background">#0D0D0D</color>
+    <color name="md_theme_light_onBackground">#FFFFFF</color>
+    <color name="md_theme_light_surface">#0D0D0D</color>
+    <color name="md_theme_light_onSurface">#FFFFFF</color>
+    <color name="md_theme_light_surfaceVariant">#18181B</color>
+    <color name="md_theme_light_onSurfaceVariant">#A1A1AA</color>
+    <color name="md_theme_light_outline">#45565A</color>
+    <color name="md_theme_light_error">#EF4444</color>
+    <color name="md_theme_light_errorContainer">#18181B</color>
+    <color name="md_theme_light_onErrorContainer">#FFFFFF</color>
 
-    <!-- Text Emphasis Colors -->
-    <color name="primary_text">#4D0D6EFD</color>
-    <color name="secondary_text">#4D6C757D</color>
-    <color name="success_text">#4D198754</color>
-    <color name="info_text">#4D0DCAF0</color>
-    <color name="warning_text">#4DFFC107</color>
-    <color name="danger_text">#4DDC3545</color>
-    <color name="light_text">#4D495057</color>
-    <color name="dark_text">#4D495057</color>
+    <color name="md_theme_dark_primary">#3ECF8E</color>
+    <color name="md_theme_dark_onPrimary">#FFFFFF</color>
+    <color name="md_theme_dark_primaryContainer">#18181B</color>
+    <color name="md_theme_dark_onPrimaryContainer">#FFFFFF</color>
+    <color name="md_theme_dark_secondary">#3ECF8E</color>
+    <color name="md_theme_dark_onSecondary">#FFFFFF</color>
+    <color name="md_theme_dark_background">#0D0D0D</color>
+    <color name="md_theme_dark_onBackground">#FFFFFF</color>
+    <color name="md_theme_dark_surface">#0D0D0D</color>
+    <color name="md_theme_dark_onSurface">#FFFFFF</color>
+    <color name="md_theme_dark_surfaceVariant">#18181B</color>
+    <color name="md_theme_dark_onSurfaceVariant">#A1A1AA</color>
+    <color name="md_theme_dark_outline">#45565A</color>
+    <color name="md_theme_dark_error">#EF4444</color>
+    <color name="md_theme_dark_errorContainer">#18181B</color>
+    <color name="md_theme_dark_onErrorContainer">#FFFFFF</color>
 
-    <!-- Grayscale -->
-    <color name="gray_100">#FFF8F9FA</color>
-    <color name="gray_200">#FFE9ECEF</color>
-    <color name="gray_300">#DEE2E6</color>
-    <color name="gray_400">#CED4DA</color>
-    <color name="gray_500">#ADB5BD</color>
-    <color name="gray_600">#6C757D</color>
-    <color name="gray_700">#495057</color>
-    <color name="gray_800">#343A40</color>
-    <color name="gray_900">#212529</color>
-
-    <!-- Table Row / List Item Backgrounds -->
-    <color name="primary_table">#330D6EFD</color>
-    <color name="secondary_table">#336C757D</color>
-    <color name="success_table">#33198754</color>
-    <color name="info_table">#330DCAF0</color>
-    <color name="warning_table">#33FFC107</color>
-    <color name="danger_table">#33DC3545</color>
-    <color name="light_table">#FFF8F9FA</color>
-    <color name="dark_table">#33212529</color>
-
-    <!-- UI Components -->
-    <color name="switch_bg">#E2E2E2</color>
-    <color name="switch_indicator">#FFFFFF</color>
-
-    <color name="timeline_point">#0D6EFD</color>
-    <color name="timeline_time">#6C757D</color>
-
-    <!-- Form Validation -->
-    <color name="form_valid">#198754</color>
-    <color name="form_invalid">#DC3545</color>
-    <color name="form_valid_border">#4CAF50</color>
-    <color name="form_invalid_border">#E53935</color>
-
-    <!-- Placeholders & Disabled States -->
-    <color name="placeholder">#B0B0B0</color>
-    <color name="disabled">#CCCCCC</color>
-
-    <!-- Layout Backgrounds -->
-    <color name="blank_bg">#EFF2F7</color>
-    <color name="table_bg">#F8F8F8</color>
-
-    <!-- General Backgrounds -->
-    <color name="background">#FFFFFF</color>
-    <color name="surface">#F8F9FA</color>
-    <color name="on_surface">#212529</color>
-    <color name="text_muted">#FF34393F</color>
+    <!-- Tokyo Night theme for StructureSyncActivity (untouched) -->
+    <color name="tn_bg">#1A1B26</color>
+    <color name="tn_surface">#24283B</color>
+    <color name="tn_overlay">#1F2335</color>
+    <color name="tn_border">#3B4261</color>
+    <color name="tn_text">#C0CAF5</color>
+    <color name="tn_text_dim">#565F89</color>
+    <color name="tn_blue">#7AA2F7</color>
+    <color name="tn_green">#9ECE6A</color>
+    <color name="tn_red">#F7768E</color>
+    <color name="tn_yellow">#E0AF68</color>
+    <color name="tn_purple">#BB9AF7</color>
+    <color name="tn_orange">#FF9E64</color>
+    <color name="tn_cyan">#7DCFFF</color>
+    <color name="tn_selected_bg">#2E3A5F</color>
 </resources>

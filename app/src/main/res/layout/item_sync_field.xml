@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="38dp"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingHorizontal="12dp"
+    android:paddingStart="44dp"
+    android:background="@color/tn_bg"
+    android:clickable="true"
+    android:focusable="true">
+
+    <CheckBox
+        android:id="@+id/cbCheck"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:buttonTint="@color/tn_blue" />
+
+    <TextView
+        android:id="@+id/tvFieldName"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:text="column_name"
+        android:textColor="@color/tn_text"
+        android:textSize="12sp"
+        android:singleLine="true" />
+
+    <TextView
+        android:id="@+id/tvDetail"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginStart="8dp"
+        android:text="varchar → text"
+        android:textColor="@color/tn_text_dim"
+        android:textSize="11sp"
+        android:singleLine="true" />
+
+    <!-- Field action pill -->
+    <TextView
+        android:id="@+id/tvPill"
+        android:layout_width="wrap_content"
+        android:layout_height="18dp"
+        android:paddingHorizontal="6dp"
+        android:gravity="center"
+        android:text="修改"
+        android:textColor="@android:color/white"
+        android:textSize="10sp"
+        android:background="@color/tn_yellow" />
+
+</LinearLayout>

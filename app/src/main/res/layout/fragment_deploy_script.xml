@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/tn_bg">
+
+    <TextView
+        android:id="@+id/tvScript"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="10dp"
+        android:textColor="@color/tn_green"
+        android:textSize="11sp"
+        android:fontFamily="monospace"
+        android:text="(点击 生成脚本 查看)" />
+
+</ScrollView>

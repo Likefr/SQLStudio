@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#1A1B26">
+
+    <!-- Toolbar -->
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/createTableToolbar"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:background="#1A1B26"
+        
+        
+        app:title="新建表"
+        app:titleTextColor="#C0CAF5"
+        app:menu="@menu/menu_create_table" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#1A1B26">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <!-- 表名 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="CREATE TABLE"
+                    android:textColor="#7AA2F7"
+                    android:fontFamily="monospace"
+                    android:textSize="14sp" />
+
+                <EditText
+                    android:id="@+id/etTableName"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_terminal_input"
+                    android:hint="表名"
+                    android:textColorHint="#565F89"
+                    android:textColor="#C0CAF5"
+                    android:fontFamily="monospace"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:singleLine="true" />
+
+            </LinearLayout>
+
+            <!-- 字段列表标题栏 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="36dp"
+                android:layout_marginTop="16dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="#414868"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp">
+
+                <TextView android:layout_width="0dp" android:layout_weight="2.5" android:layout_height="wrap_content" android:text="字段名" android:textColor="#7AA2F7" android:fontFamily="monospace" android:textSize="11sp" />
+                <TextView android:layout_width="0dp" android:layout_weight="2" android:layout_height="wrap_content" android:text="类型" android:textColor="#7AA2F7" android:fontFamily="monospace" android:textSize="11sp" />
+                <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="长度" android:textColor="#7AA2F7" android:fontFamily="monospace" android:textSize="11sp" android:gravity="center" />
+                <TextView android:layout_width="0dp" android:layout_weight="1.2" android:layout_height="wrap_content" android:text="键" android:textColor="#7AA2F7" android:fontFamily="monospace" android:textSize="11sp" android:gravity="center" />
+                <TextView android:layout_width="0dp" android:layout_weight="0.8" android:layout_height="wrap_content" android:text="NULL" android:textColor="#7AA2F7" android:fontFamily="monospace" android:textSize="11sp" android:gravity="center" />
+                <TextView android:layout_width="28dp" android:layout_height="wrap_content" />
+
+            </LinearLayout>
+
+            <!-- 字段 RecyclerView -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recyclerFields"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:nestedScrollingEnabled="false" />
+
+            <!-- 添加字段按钮 -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAddField"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:layout_marginTop="8dp"
+                android:text="+ 添加字段"
+                android:textAllCaps="false"
+                android:fontFamily="monospace"
+                android:backgroundTint="#24283B"
+                android:textColor="#7AA2F7"
+                app:cornerRadius="8dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="#414868" />
+
+            <!-- 表注释 -->
+            <EditText
+                android:id="@+id/etTableComment"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_terminal_input"
+                android:hint="表注释（可选）"
+                android:textColorHint="#565F89"
+                android:textColor="#C0CAF5"
+                android:fontFamily="monospace"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:singleLine="true" />
+
+        </LinearLayout>
+
+    </ScrollView>
+
+</LinearLayout>

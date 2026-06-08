@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.drawerlayout.widget.DrawerLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/drawerLayout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
+    android:background="#0D0D0D">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:background="#0D0D0D">
+
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:background="#0D0D0D"
+            app:navigationIcon="@drawable/ic_menu"
+            app:menu="@menu/menu_terminal"
+            app:titleTextColor="#FFFFFF"
+            app:subtitleTextColor="#A1A1AA"
+            app:navigationIconTint="#A1A1AA" />
+
+        <ScrollView
+            android:id="@+id/outputScrollView"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:background="#0D0D0D"
+            android:clipToPadding="false"
+            android:fadeScrollbars="false">
+
+            <LinearLayout
+                android:id="@+id/outputLayout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="8dp" />
+
+        </ScrollView>
+
+        <!-- Input area -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:padding="10dp"
+            android:background="#0D0D0D">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="→"
+                android:textColor="#3ECF8E"
+                android:textSize="18sp"
+                android:fontFamily="monospace"
+                android:layout_marginEnd="8dp" />
+
+            <AutoCompleteTextView
+                android:id="@+id/inputEditText"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_input_dark"
+                android:fontFamily="monospace"
+                android:hint="输入 SQL…"
+                android:textColorHint="#45565A"
+                android:textColor="#3ECF8E"
+                android:textSize="14sp"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:maxLines="4"
+                android:inputType="textMultiLine"
+                android:importantForAutofill="no"
+                android:completionThreshold="1"
+                android:dropDownAnchor="@id/inputEditText"
+                android:popupBackground="#18181B" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnExecute"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="8dp"
+                android:insetLeft="0dp"
+                android:insetTop="0dp"
+                android:insetRight="0dp"
+                android:insetBottom="0dp"
+                android:text="RUN"
+                android:textSize="10sp"
+                android:textColor="#FFFFFF"
+                android:fontFamily="monospace"
+                android:padding="0dp"
+                app:backgroundTint="#3ECF8E"
+                app:cornerRadius="8dp"
+                app:elevation="0dp" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <com.google.android.material.navigation.NavigationView
+        android:id="@+id/navView"
+        android:layout_width="280dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="start"
+        android:fitsSystemWindows="true"
+        android:background="#0D0D0D"
+        app:itemTextColor="#A1A1AA"
+        app:itemIconTint="@null"
+        app:menu="@menu/menu_drawer"
+        app:headerLayout="@layout/nav_header" />
+
+</androidx.drawerlayout.widget.DrawerLayout>

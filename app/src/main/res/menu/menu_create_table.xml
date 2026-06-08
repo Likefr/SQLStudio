@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:id="@+id/action_preview_sql"
+        android:title="SQL预览"
+        app:showAsAction="ifRoom" />
+    <item android:id="@+id/action_save_table"
+        android:title="保存"
+        app:showAsAction="ifRoom" />
+</menu>

@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="48dp"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:background="#24283B"
+    android:paddingStart="8dp"
+    android:paddingEnd="4dp"
+    android:layout_marginTop="2dp">
+
+    <!-- 字段名 -->
+    <EditText
+        android:id="@+id/etFieldName"
+        android:layout_width="0dp"
+        android:layout_weight="2.5"
+        android:layout_height="36dp"
+        android:background="@drawable/bg_terminal_input"
+        android:hint="name"
+        android:textColorHint="#414868"
+        android:textColor="#C0CAF5"
+        android:fontFamily="monospace"
+        android:textSize="12sp"
+        android:paddingStart="8dp"
+        android:paddingEnd="4dp"
+        android:singleLine="true" />
+
+    <!-- 类型下拉 -->
+    <Spinner
+        android:id="@+id/spinnerType"
+        android:layout_width="0dp"
+        android:layout_weight="2"
+        android:layout_height="36dp"
+        android:layout_marginStart="4dp"
+        android:background="@drawable/bg_terminal_input"
+        android:fontFamily="monospace"
+        android:textSize="12sp" />
+
+    <!-- 长度 -->
+    <EditText
+        android:id="@+id/etLength"
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:layout_height="36dp"
+        android:layout_marginStart="4dp"
+        android:background="@drawable/bg_terminal_input"
+        android:hint="-"
+        android:textColorHint="#414868"
+        android:textColor="#C0CAF5"
+        android:fontFamily="monospace"
+        android:textSize="12sp"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp"
+        android:gravity="center"
+        android:inputType="number"
+        android:singleLine="true" />
+
+    <!-- 键类型下拉 -->
+    <Spinner
+        android:id="@+id/spinnerKey"
+        android:layout_width="0dp"
+        android:layout_weight="1.2"
+        android:layout_height="36dp"
+        android:layout_marginStart="4dp"
+        android:background="@drawable/bg_terminal_input"
+        android:fontFamily="monospace"
+        android:textSize="11sp" />
+
+    <!-- NOT NULL -->
+    <CheckBox
+        android:id="@+id/cbNotNull"
+        android:layout_width="0dp"
+        android:layout_weight="0.8"
+        android:layout_height="36dp"
+        android:gravity="center"
+        android:buttonTint="#7AA2F7" />
+
+    <!-- 删除 -->
+    <ImageButton
+        android:id="@+id/btnDeleteField"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:src="@android:drawable/ic_menu_delete"
+        android:contentDescription="删除"
+        android:scaleType="centerInside" />
+
+</LinearLayout>

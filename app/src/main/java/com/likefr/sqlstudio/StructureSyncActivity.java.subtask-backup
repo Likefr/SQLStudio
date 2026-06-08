@@ -1,0 +1,629 @@
+package com.likefr.sqlstudio;
+
+import android.app.AlertDialog;
+import android.os.Bundle;
+import android.view.MenuItem;
+import android.view.View;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.Spinner;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.viewpager2.adapter.FragmentStateAdapter;
+import androidx.viewpager2.widget.ViewPager2;
+
+import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.tabs.TabLayoutMediator;
+import com.likefr.sqlstudio.adapter.StructureTreeAdapter;
+import com.likefr.sqlstudio.data.ConnectionManager;
+import com.likefr.sqlstudio.data.DatabaseConnection;
+import com.likefr.sqlstudio.data.SyncField;
+import com.likefr.sqlstudio.data.SyncGroup;
+import com.likefr.sqlstudio.data.SyncItem;
+import com.likefr.sqlstudio.fragment.DdlCompareFragment;
+import com.likefr.sqlstudio.fragment.DeployScriptFragment;
+
+import java.sql.Connection;
+import java.sql.DatabaseMetaData;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+public class StructureSyncActivity extends AppCompatActivity {
+
+    private Spinner spSource, spTarget;
+    private Button btnCompare, btnGenerate, btnExecute;
+    private ProgressBar progressBar;
+    private RecyclerView recyclerView;
+    private LinearLayout bottomBar;
+    private TextView tvSelectCount;
+
+    // Filter tabs
+    private TextView tabAll, tabAdd, tabDrop, tabModify;
+    private TextView[] tabViews;
+
+    // Bottom ViewPager
+    private ViewPager2 bottomViewPager;
+    private TabLayout bottomTabLayout;
+    private DdlCompareFragment ddlCompareFragment;
+    private DeployScriptFragment deployScriptFragment;
+
+    private List<DatabaseConnection> connections;
+    private List<SyncGroup> groups = new ArrayList<>();
+    private StructureTreeAdapter adapter;
+    private String generatedSql = "";
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        try {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_structure_sync);
+
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+            getSupportActionBar().setTitle("结构同步");
+        }
+
+        connections = new ConnectionManager(this).getConnections();
+        if (connections.isEmpty()) {
+            Toast.makeText(this, "没有已保存的连接，请先添加连接", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
+
+        // Init views
+        spSource = findViewById(R.id.spSource);
+        spTarget = findViewById(R.id.spTarget);
+        btnCompare = findViewById(R.id.btnCompare);
+        btnGenerate = findViewById(R.id.btnGenerate);
+        btnExecute = findViewById(R.id.btnExecute);
+        progressBar = findViewById(R.id.progressBar);
+        recyclerView = findViewById(R.id.recyclerView);
+        bottomBar = findViewById(R.id.bottomBar);
+        tvSelectCount = findViewById(R.id.tvSelectCount);
+
+        tabAll = findViewById(R.id.tabAll);
+        tabAdd = findViewById(R.id.tabAdd);
+        tabDrop = findViewById(R.id.tabDrop);
+        tabModify = findViewById(R.id.tabModify);
+        tabViews = new TextView[]{tabAll, tabAdd, tabDrop, tabModify};
+
+        bottomTabLayout = findViewById(R.id.bottomTabLayout);
+        bottomViewPager = findViewById(R.id.bottomViewPager);
+
+        // Setup spinners
+        List<String> names = new ArrayList<>();
+        for (DatabaseConnection c : connections) {
+            names.add(c.getName() + " (" + c.getHost() + ":" + c.getPort() + ")");
+        }
+        ArrayAdapter<String> spinAdapter = new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_item, names);
+        spinAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spSource.setAdapter(spinAdapter);
+
+        List<String> targetNames = new ArrayList<>();
+        targetNames.add("-- 请选择目标连接 --");
+        targetNames.addAll(names);
+        ArrayAdapter<String> targetAdapter = new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_item, targetNames);
+        targetAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spTarget.setAdapter(targetAdapter);
+        spTarget.setSelection(0);
+
+        // Setup RecyclerView
+        adapter = new StructureTreeAdapter();
+        recyclerView.setLayoutManager(new LinearLayoutManager(this));
+        recyclerView.setAdapter(adapter);
+
+        // Checkbox change listener
+        adapter.setOnCheckChangeListener(() -> updateSelectCount());
+
+        // Table click → show DDL
+        adapter.setOnItemClickListener(new StructureTreeAdapter.OnItemClickListener() {
+            @Override
+            public void onGroupClick(SyncGroup group) {}
+
+            @Override
+            public void onTableClick(SyncGroup group, SyncItem item) {
+                showTableDdl(item);
+            }
+        });
+
+        // Setup filter tabs
+        tabAll.setOnClickListener(v -> setFilter(null, tabAll));
+        tabAdd.setOnClickListener(v -> setFilter(SyncGroup.GroupType.ADD, tabAdd));
+        tabDrop.setOnClickListener(v -> setFilter(SyncGroup.GroupType.DROP, tabDrop));
+        tabModify.setOnClickListener(v -> setFilter(SyncGroup.GroupType.MODIFY, tabModify));
+
+        // Setup bottom ViewPager2
+        ddlCompareFragment = DdlCompareFragment.newInstance();
+        deployScriptFragment = DeployScriptFragment.newInstance();
+
+        bottomViewPager.setAdapter(new FragmentStateAdapter(this) {
+            @NonNull
+            @Override
+            public Fragment createFragment(int position) {
+                return position == 0 ? ddlCompareFragment : deployScriptFragment;
+            }
+
+            @Override
+            public int getItemCount() {
+                return 2;
+            }
+        });
+
+        new TabLayoutMediator(bottomTabLayout, bottomViewPager, (tab, position) -> {
+            tab.setText(position == 0 ? "DDL 比较" : "部署脚本");
+        }).attach();
+
+        bottomBar.setVisibility(View.GONE);
+        updateSelectCount();
+
+        btnCompare.setOnClickListener(v -> startCompare());
+        btnGenerate.setOnClickListener(v -> generateScript());
+        btnExecute.setOnClickListener(v -> executeSync());
+        } catch (Exception e) {
+            Toast.makeText(this, "启动失败: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            finish();
+        }
+    }
+
+    // ---- Filter ----
+
+    private void setFilter(SyncGroup.GroupType type, TextView activeTab) {
+        for (TextView tv : tabViews) {
+            tv.setBackgroundColor(0x00000000);
+            tv.setTextColor(getResources().getColor(com.likefr.sqlstudio.R.color.tn_text_dim, null));
+        }
+        activeTab.setBackgroundColor(getResources().getColor(com.likefr.sqlstudio.R.color.tn_selected_bg, null));
+        activeTab.setTextColor(getResources().getColor(com.likefr.sqlstudio.R.color.tn_blue, null));
+        adapter.setFilter(type);
+        updateSelectCount();
+    }
+
+    private void updateSelectCount() {
+        int total = adapter.getTotalTableCount();
+        int checked = adapter.getCheckedTableCount();
+        tvSelectCount.setText("已选择 " + checked + " 个 (共 " + total + " 个)");
+    }
+
+    // ---- DDL display ----
+
+    private void showTableDdl(SyncItem item) {
+        // Jump to DDL compare tab
+        if (bottomViewPager != null && ddlCompareFragment != null) {
+            bottomViewPager.setCurrentItem(0, true);
+            ddlCompareFragment.setDdl(
+                item.sourceDdl.isEmpty() ? "(无源 DDL)" : item.sourceDdl,
+                item.targetDdl.isEmpty() ? "(无目标 DDL)" : item.targetDdl
+            );
+        }
+    }
+
+    // ---- Compare ----
+
+    private void startCompare() {
+        int srcIdx = spSource.getSelectedItemPosition();
+        int tgtIdx = spTarget.getSelectedItemPosition();
+
+        if (tgtIdx == 0) {
+            Toast.makeText(this, "请选择目标连接", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (srcIdx == (tgtIdx - 1)) {
+            Toast.makeText(this, "源和目标不能相同", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        DatabaseConnection source = connections.get(srcIdx);
+        DatabaseConnection target = connections.get(tgtIdx - 1);
+
+        progressBar.setVisibility(View.VISIBLE);
+        btnCompare.setEnabled(false);
+        groups.clear();
+        adapter.setData(groups);
+        bottomBar.setVisibility(View.GONE);
+        generatedSql = "";
+
+        new Thread(() -> {
+            try {
+                Class.forName("org.postgresql.Driver");
+                Connection srcConn = DriverManager.getConnection(
+                        source.getJdbcUrl(), source.getUser(), source.getPassword());
+                Connection tgtConn = DriverManager.getConnection(
+                        target.getJdbcUrl(), target.getUser(), target.getPassword());
+
+                Set<String> srcTables = getTableNames(srcConn);
+                Set<String> tgtTables = getTableNames(tgtConn);
+
+                SyncGroup addGroup = new SyncGroup(SyncGroup.GroupType.ADD);
+                SyncGroup dropGroup = new SyncGroup(SyncGroup.GroupType.DROP);
+                SyncGroup modifyGroup = new SyncGroup(SyncGroup.GroupType.MODIFY);
+
+                // New tables
+                for (String t : srcTables) {
+                    if (!tgtTables.contains(t)) {
+                        SyncItem item = new SyncItem();
+                        item.tableName = t;
+                        item.diffType = SyncGroup.GroupType.ADD;
+                        item.sourceDdl = getCreateTableSql(srcConn, t);
+                        item.targetDdl = "";
+                        item.syncSql = item.sourceDdl;
+                        addGroup.items.add(item);
+                    }
+                }
+
+                // Dropped tables
+                for (String t : tgtTables) {
+                    if (!srcTables.contains(t)) {
+                        SyncItem item = new SyncItem();
+                        item.tableName = t;
+                        item.diffType = SyncGroup.GroupType.DROP;
+                        item.sourceDdl = "";
+                        item.targetDdl = getCreateTableSql(tgtConn, t);
+                        item.syncSql = "DROP TABLE IF EXISTS " + t + ";";
+                        dropGroup.items.add(item);
+                    }
+                }
+
+                // Modified tables
+                for (String t : srcTables) {
+                    if (tgtTables.contains(t)) {
+                        Map<String, ColumnInfo> srcCols = getColumns(srcConn, t);
+                        Map<String, ColumnInfo> tgtCols = getColumns(tgtConn, t);
+                        SyncItem item = buildModifyItem(t, srcCols, tgtCols, srcConn, tgtConn);
+                        if (item != null) {
+                            modifyGroup.items.add(item);
+                        }
+                    }
+                }
+
+                srcConn.close();
+                tgtConn.close();
+
+                groups.clear();
+                if (!addGroup.items.isEmpty()) groups.add(addGroup);
+                if (!dropGroup.items.isEmpty()) groups.add(dropGroup);
+                if (!modifyGroup.items.isEmpty()) groups.add(modifyGroup);
+
+                int totalDiffs = addGroup.items.size() + dropGroup.items.size() + modifyGroup.items.size();
+
+                runOnUiThread(() -> {
+                    progressBar.setVisibility(View.GONE);
+                    btnCompare.setEnabled(true);
+                    adapter.setData(groups);
+                    updateSelectCount();
+                    if (totalDiffs == 0) {
+                        Toast.makeText(this, "两个数据库结构一致，无差异", Toast.LENGTH_SHORT).show();
+                    } else {
+                        bottomBar.setVisibility(View.VISIBLE);
+                        Toast.makeText(this, "发现 " + totalDiffs + " 项差异", Toast.LENGTH_SHORT).show();
+                    }
+                });
+
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    progressBar.setVisibility(View.GONE);
+                    btnCompare.setEnabled(true);
+                    Toast.makeText(this, "对比失败: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
+            }
+        }).start();
+    }
+
+    private SyncItem buildModifyItem(String table, Map<String, ColumnInfo> src, Map<String, ColumnInfo> tgt,
+                                      Connection srcConn, Connection tgtConn) {
+        List<SyncField> fields = new ArrayList<>();
+        StringBuilder sqlSb = new StringBuilder();
+
+        for (String col : src.keySet()) {
+            ColumnInfo s = src.get(col);
+            ColumnInfo t = tgt.get(col);
+            if (t == null) {
+                SyncField f = new SyncField();
+                f.fieldName = s.name;
+                f.diffType = SyncField.DiffType.ADD_FIELD;
+                f.sourceType = s.type;
+                fields.add(f);
+                sqlSb.append("ALTER TABLE ").append(table)
+                    .append(" ADD COLUMN ").append(s.name).append(" ").append(s.type).append(";\n");
+            } else {
+                if (!safeEq(s.type, t.type)) {
+                    SyncField f = new SyncField();
+                    f.fieldName = s.name;
+                    f.diffType = SyncField.DiffType.MODIFY_TYPE;
+                    f.sourceType = s.type;
+                    f.targetType = t.type;
+                    fields.add(f);
+                    sqlSb.append("ALTER TABLE ").append(table)
+                        .append(" ALTER COLUMN ").append(s.name)
+                        .append(" TYPE ").append(t.type).append(";\n");
+                }
+                if (!safeEq(s.nullable, t.nullable)) {
+                    SyncField f = new SyncField();
+                    f.fieldName = s.name;
+                    f.diffType = SyncField.DiffType.MODIFY_NULLABLE;
+                    f.sourceNullable = s.nullable;
+                    f.targetNullable = t.nullable;
+                    fields.add(f);
+                    sqlSb.append("ALTER TABLE ").append(table)
+                        .append(" ALTER COLUMN ").append(s.name)
+                        .append(" ").append("YES".equals(t.nullable) ? "DROP NOT NULL" : "SET NOT NULL")
+                        .append(";\n");
+                }
+                if (!safeEq(s.defaultValue, t.defaultValue)) {
+                    SyncField f = new SyncField();
+                    f.fieldName = s.name;
+                    f.diffType = SyncField.DiffType.MODIFY_DEFAULT;
+                    f.sourceDefault = s.defaultValue;
+                    f.targetDefault = t.defaultValue;
+                    fields.add(f);
+                    sqlSb.append("ALTER TABLE ").append(table)
+                        .append(" ALTER COLUMN ").append(s.name)
+                        .append(" SET DEFAULT ").append(t.defaultValue != null ? t.defaultValue : "NULL")
+                        .append(";\n");
+                }
+            }
+        }
+        for (String col : tgt.keySet()) {
+            if (!src.containsKey(col)) {
+                ColumnInfo tc = tgt.get(col);
+                SyncField f = new SyncField();
+                f.fieldName = tc.name;
+                f.diffType = SyncField.DiffType.DROP_FIELD;
+                f.sourceType = tc.type;
+                fields.add(f);
+                sqlSb.append("ALTER TABLE ").append(table)
+                    .append(" DROP COLUMN IF EXISTS ").append(tc.name).append(";\n");
+            }
+        }
+
+        if (fields.isEmpty()) return null;
+
+        SyncItem item = new SyncItem();
+        item.tableName = table;
+        item.diffType = SyncGroup.GroupType.MODIFY;
+        item.fields = fields;
+        item.sourceDdl = getCreateTableSql(srcConn, table);
+        item.targetDdl = getCreateTableSql(tgtConn, table);
+        item.syncSql = sqlSb.toString();
+        return item;
+    }
+
+    // ---- SQL helpers (preserved from original) ----
+
+    private Set<String> getTableNames(Connection conn) throws Exception {
+        Set<String> tables = new HashSet<>();
+        ResultSet rs = conn.getMetaData().getTables(null, "public", null, new String[]{"TABLE"});
+        while (rs.next()) tables.add(rs.getString("TABLE_NAME"));
+        rs.close();
+        return tables;
+    }
+
+    private static class ColumnInfo {
+        String name, type, nullable, defaultValue;
+    }
+
+    private Map<String, ColumnInfo> getColumns(Connection conn, String table) throws Exception {
+        Map<String, ColumnInfo> cols = new HashMap<>();
+        ResultSet rs = conn.getMetaData().getColumns(null, "public", table, null);
+        while (rs.next()) {
+            ColumnInfo ci = new ColumnInfo();
+            ci.name = rs.getString("COLUMN_NAME");
+            ci.type = rs.getString("TYPE_NAME");
+            ci.nullable = rs.getString("IS_NULLABLE");
+            ci.defaultValue = rs.getString("COLUMN_DEF");
+            cols.put(ci.name.toLowerCase(), ci);
+        }
+        rs.close();
+        return cols;
+    }
+
+    private boolean safeEq(String a, String b) {
+        if (a == null && b == null) return true;
+        if (a == null || b == null) return false;
+        return a.equals(b);
+    }
+
+    private String getCreateTableSql(Connection conn, String table) {
+        try {
+            StringBuilder sb = new StringBuilder();
+            sb.append("CREATE TABLE ").append(table).append(" (\n");
+            ResultSet rs = conn.getMetaData().getColumns(null, "public", table, null);
+            boolean first = true;
+            while (rs.next()) {
+                if (!first) sb.append(",\n");
+                first = false;
+                String col = rs.getString("COLUMN_NAME");
+                String type = rs.getString("TYPE_NAME");
+                String nullable = rs.getString("IS_NULLABLE");
+                String def = rs.getString("COLUMN_DEF");
+                sb.append("  ").append(col).append(" ").append(type);
+                if ("NO".equals(nullable)) sb.append(" NOT NULL");
+                if (def != null) sb.append(" DEFAULT ").append(def);
+            }
+            rs.close();
+
+            ResultSet pk = conn.getMetaData().getPrimaryKeys(null, "public", table);
+            StringBuilder pkCols = new StringBuilder();
+            while (pk.next()) {
+                if (pkCols.length() > 0) pkCols.append(", ");
+                pkCols.append(pk.getString("COLUMN_NAME"));
+            }
+            pk.close();
+            if (pkCols.length() > 0) {
+                sb.append(",\n  PRIMARY KEY (").append(pkCols).append(")");
+            }
+            sb.append("\n);");
+            return sb.toString();
+        } catch (Exception e) {
+            return "-- Error generating DDL for " + table + ": " + e.getMessage();
+        }
+    }
+
+    // ---- Generate script ----
+
+    private void generateScript() {
+        List<SyncItem> checkedItems = adapter.getAllCheckedItems();
+        if (checkedItems.isEmpty()) {
+            Toast.makeText(this, "请先勾选要同步的项目", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("-- 结构同步 SQL（源 -> 目标）\n");
+        sb.append("-- 生成时间: ").append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date())).append("\n\n");
+
+        // First: add tables
+        for (SyncItem item : checkedItems) {
+            if (item.diffType == SyncGroup.GroupType.ADD) {
+                sb.append("-- 新增表: ").append(item.tableName).append("\n");
+                sb.append(item.syncSql).append("\n\n");
+            }
+        }
+
+        // Then: modify tables
+        for (SyncItem item : checkedItems) {
+            if (item.diffType == SyncGroup.GroupType.MODIFY) {
+                sb.append("-- 修改表: ").append(item.tableName).append("\n");
+                // Only include checked fields
+                for (SyncField f : item.fields) {
+                    if (!f.checked) continue;
+                    switch (f.diffType) {
+                        case ADD_FIELD:
+                            sb.append("ALTER TABLE ").append(item.tableName)
+                               .append(" ADD COLUMN ").append(f.fieldName)
+                               .append(" ").append(f.sourceType).append(";\n");
+                            break;
+                        case DROP_FIELD:
+                            sb.append("ALTER TABLE ").append(item.tableName)
+                               .append(" DROP COLUMN IF EXISTS ").append(f.fieldName).append(";\n");
+                            break;
+                        case MODIFY_TYPE:
+                            sb.append("ALTER TABLE ").append(item.tableName)
+                               .append(" ALTER COLUMN ").append(f.fieldName)
+                               .append(" TYPE ").append(f.targetType).append(";\n");
+                            break;
+                        case MODIFY_NULLABLE:
+                            sb.append("ALTER TABLE ").append(item.tableName)
+                               .append(" ALTER COLUMN ").append(f.fieldName)
+                               .append(" ").append("YES".equals(f.targetNullable) ? "DROP NOT NULL" : "SET NOT NULL")
+                               .append(";\n");
+                            break;
+                        case MODIFY_DEFAULT:
+                            sb.append("ALTER TABLE ").append(item.tableName)
+                               .append(" ALTER COLUMN ").append(f.fieldName)
+                               .append(" SET DEFAULT ").append(f.targetDefault != null ? f.targetDefault : "NULL")
+                               .append(";\n");
+                            break;
+                    }
+                }
+                sb.append("\n");
+            }
+        }
+
+        // Last: drop tables
+        for (SyncItem item : checkedItems) {
+            if (item.diffType == SyncGroup.GroupType.DROP) {
+                sb.append("-- 删除表: ").append(item.tableName).append("\n");
+                sb.append(item.syncSql).append("\n\n");
+            }
+        }
+
+        generatedSql = sb.toString();
+
+        // Update deploy script tab
+        if (deployScriptFragment != null) {
+            deployScriptFragment.setScript(generatedSql);
+        }
+
+        // Switch to deploy script tab
+        bottomViewPager.setCurrentItem(1, true);
+
+        Toast.makeText(this, "已生成 " + checkedItems.size() + " 项同步脚本", Toast.LENGTH_SHORT).show();
+    }
+
+    // ---- Execute sync ----
+
+    private void executeSync() {
+        if (generatedSql.isEmpty()) {
+            Toast.makeText(this, "请先生成脚本", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // Check for dangerous operations
+        boolean hasDrop = generatedSql.contains("DROP");
+        if (hasDrop) {
+            new AlertDialog.Builder(this)
+                    .setTitle("⚠️ 危险操作确认")
+                    .setMessage("同步脚本包含 DROP 操作，此操作不可逆！\n\n确定要在目标数据库上执行？")
+                    .setPositiveButton("确定执行", (d, w) -> doExecute())
+                    .setNegativeButton("取消", null)
+                    .show();
+        } else {
+            doExecute();
+        }
+    }
+
+    private void doExecute() {
+        int tgtIdx = spTarget.getSelectedItemPosition();
+        if (tgtIdx == 0) return;
+        DatabaseConnection target = connections.get(tgtIdx - 1);
+
+        btnExecute.setEnabled(false);
+        progressBar.setVisibility(View.VISIBLE);
+        Toast.makeText(this, "正在执行同步...", Toast.LENGTH_SHORT).show();
+
+        new Thread(() -> {
+            try {
+                Class.forName("org.postgresql.Driver");
+                Connection conn = DriverManager.getConnection(
+                        target.getJdbcUrl(), target.getUser(), target.getPassword());
+                java.sql.Statement stmt = conn.createStatement();
+                String[] statements = generatedSql.split(";\n");
+                final int[] success = {0};
+                for (String sql : statements) {
+                    sql = sql.trim();
+                    if (sql.isEmpty() || sql.startsWith("--")) continue;
+                    stmt.execute(sql);
+                    success[0]++;
+                }
+                stmt.close();
+                conn.close();
+
+                runOnUiThread(() -> {
+                    progressBar.setVisibility(View.GONE);
+                    btnExecute.setEnabled(true);
+                    Toast.makeText(this, "同步完成，执行 " + success[0] + " 条语句", Toast.LENGTH_LONG).show();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    progressBar.setVisibility(View.GONE);
+                    btnExecute.setEnabled(true);
+                    Toast.makeText(this, "执行失败: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
+            }
+        }).start();
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        if (item.getItemId() == android.R.id.home) finish();
+        return true;
+    }
+}

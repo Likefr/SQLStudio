@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <group android:checkableBehavior="none">
+        <item android:title="数据库">
+            <menu>
+                <item android:id="@+id/nav_tables"    android:title="查看所有表" />
+                <item android:id="@+id/nav_schemas"   android:title="查看所有模式" />
+                <item android:id="@+id/nav_users"     android:title="当前用户" />
+                <item android:id="@+id/nav_version"   android:title="数据库版本" />
+            </menu>
+        </item>
+    </group>
+    <group android:checkableBehavior="none">
+        <item android:title="备份导出">
+            <menu>
+                <item android:id="@+id/nav_export_ddl"     android:title="导出结构 (DDL)" />
+                <item android:id="@+id/nav_export_data"    android:title="导出数据 (INSERT)" />
+                <item android:id="@+id/nav_export_full"    android:title="导出结构+数据" />
+            </menu>
+        </item>
+    </group>
+    <group android:checkableBehavior="none">
+        <item android:title="表管理">
+            <menu>
+                <item android:id="@+id/nav_create_table"   android:title="新建表（可视化）" />
+                <item android:id="@+id/nav_alter_table"    android:title="修改表结构" />
+                <item android:id="@+id/nav_drop_table"     android:title="删除表" />
+                <item android:id="@+id/nav_truncate_table" android:title="清空表" />
+            </menu>
+        </item>
+    </group>
+    <group android:checkableBehavior="none">
+        <item android:title="同步">
+            <menu>
+                <item android:id="@+id/nav_sync_schema"    android:title="表结构同步" />
+                <item android:id="@+id/nav_sync_data"      android:title="表数据同步" />
+            </menu>
+        </item>
+    </group>
+    <group android:checkableBehavior="none">
+        <item android:title="数据操作">
+            <menu>
+                <item android:id="@+id/nav_browse_table"   android:title="查看表数据" />
+                <item android:id="@+id/nav_export_table"   android:title="导出表数据" />
+            </menu>
+        </item>
+    </group>
+    <group android:checkableBehavior="none">
+        <item android:title="工具">
+            <menu>
+                <item android:id="@+id/nav_disconnect" android:title="断开连接" />
+                <item android:id="@+id/nav_back"       android:title="返回连接列表" />
+            </menu>
+        </item>
+    </group>
+</menu>

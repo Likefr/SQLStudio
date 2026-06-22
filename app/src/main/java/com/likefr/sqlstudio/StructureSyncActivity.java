@@ -451,14 +451,6 @@ public class StructureSyncActivity extends AppCompatActivity {
         return params;
     }
 
-    private String formatSeqFullParams(Map<String, String> p) {
-        String base = p.get("type") + " start=" + p.get("start") + " min=" + p.get("min") +
-                " max=" + p.get("max") + " inc=" + p.get("increment") +
-                " cycle=" + p.get("cycle") + " current=" + p.get("current");
-        if (p.containsKey("is_called")) base += " is_called=" + p.get("is_called");
-        if (p.containsKey("owned_by")) base += " owned_by=" + p.get("owned_by");
-        return base;
-    }
 
     private String formatSeqDdl(Connection conn, String seq, Map<String, String> p) {
         StringBuilder sb = new StringBuilder();

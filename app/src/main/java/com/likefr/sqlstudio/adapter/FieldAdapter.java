@@ -85,10 +85,6 @@ public class FieldAdapter extends RecyclerView.Adapter<FieldAdapter.VH> {
 
     @Override public int getItemCount() { return fields.size(); }
 
-    public void saveCurrentState() {
-        // force save all visible fields
-    }
-
     static class VH extends RecyclerView.ViewHolder {
         EditText etName, etLength;
         Spinner spinnerType, spinnerKey;

@@ -28,9 +28,8 @@
 | 层级       | 技术选型             | 描述                          |
 |------------|----------------------|-------------------------------|
 | 操作系统   | Android              | 宿主平台                      |
-| 前端框架   | Vue3                 | 可选前端 UI 开发框架          |
-| Web 引擎   | 腾讯 X5 WebView      | 提供更强大的网页渲染能力      |
-| 数据通信   | `evaluateJavascript` | JS 与 Java 交互桥梁           |
+| 开发语言   | Java 17              | 纯 Java 开发，无 Kotlin       |
+| UI 框架    | XML Layout + ViewBinding | Material 3 设计规范        |
 | 数据库驱动 | PostgreSQL / MySQL JDBC | 嵌入式数据库连接驱动         |
 
 ---

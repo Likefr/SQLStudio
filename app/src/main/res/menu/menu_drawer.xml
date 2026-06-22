@@ -11,21 +11,22 @@
         </item>
     </group>
     <group android:checkableBehavior="none">
-        <item android:title="备份导出">
-            <menu>
-                <item android:id="@+id/nav_export_ddl"     android:title="导出结构 (DDL)" />
-                <item android:id="@+id/nav_export_data"    android:title="导出数据 (INSERT)" />
-                <item android:id="@+id/nav_export_full"    android:title="导出结构+数据" />
-            </menu>
-        </item>
-    </group>
-    <group android:checkableBehavior="none">
         <item android:title="表管理">
             <menu>
                 <item android:id="@+id/nav_create_table"   android:title="新建表（可视化）" />
                 <item android:id="@+id/nav_alter_table"    android:title="修改表结构" />
                 <item android:id="@+id/nav_drop_table"     android:title="删除表" />
                 <item android:id="@+id/nav_truncate_table" android:title="清空表" />
+                <item android:id="@+id/nav_browse_table"   android:title="查看表数据" />
+            </menu>
+        </item>
+    </group>
+    <group android:checkableBehavior="none">
+        <item android:title="导出备份">
+            <menu>
+                <item android:id="@+id/nav_export_ddl"     android:title="导出结构 (DDL)" />
+                <item android:id="@+id/nav_export_data"    android:title="导出数据 (INSERT)" />
+                <item android:id="@+id/nav_export_full"    android:title="导出结构+数据" />
             </menu>
         </item>
     </group>
@@ -38,15 +39,14 @@
         </item>
     </group>
     <group android:checkableBehavior="none">
-        <item android:title="数据操作">
+        <item android:title="可视化">
             <menu>
-                <item android:id="@+id/nav_browse_table"   android:title="查看表数据" />
-                <item android:id="@+id/nav_export_table"   android:title="导出表数据" />
+                <item android:id="@+id/nav_er_diagram"    android:title="ER 全景图" />
             </menu>
         </item>
     </group>
     <group android:checkableBehavior="none">
-        <item android:title="工具">
+        <item android:title="连接">
             <menu>
                 <item android:id="@+id/nav_disconnect" android:title="断开连接" />
                 <item android:id="@+id/nav_back"       android:title="返回连接列表" />

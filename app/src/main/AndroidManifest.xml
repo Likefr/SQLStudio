@@ -52,5 +52,11 @@
             android:name=".SettingsActivity"
             android:exported="false" />
 
+            <activity
+            android:name=".ErDiagramActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            android:enableOnBackInvokedCallback="true" />
+
     </application>
 </manifest>

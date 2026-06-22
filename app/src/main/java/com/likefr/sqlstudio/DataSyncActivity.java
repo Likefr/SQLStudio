@@ -361,14 +361,22 @@ public class DataSyncActivity extends AppCompatActivity {
 
     private Object getColumnValue(ResultSet rs, int colIdx, ResultSetMetaData md) throws Exception {
         String typeName = md.getColumnTypeName(colIdx);
-        if ("bytea".equalsIgnoreCase(typeName) || "vector".equalsIgnoreCase(typeName)) {
+        if (rs.getObject(colIdx) == null) return null;
+        if ("bytea".equalsIgnoreCase(typeName)) {
             byte[] bytes = rs.getBytes(colIdx);
             if (bytes == null) return null;
-            return new String(bytes, java.nio.charset.StandardCharsets.ISO_8859_1);
+            return "\\x" + bytesToHex(bytes);
+        }
+        if ("vector".equalsIgnoreCase(typeName)) {
+            return rs.getString(colIdx);
         }
         if ("bool".equalsIgnoreCase(typeName) || "boolean".equalsIgnoreCase(typeName)) {
-            boolean b = rs.getBoolean(colIdx);
-            return rs.wasNull() ? null : b;
+            return rs.getBoolean(colIdx);
+        }
+        // timestamp/timestamptz → use getTimestamp() for absolute time comparison
+        String tl = typeName.toLowerCase();
+        if (tl.startsWith("timestamp") || tl.equals("date") || tl.equals("time") || tl.startsWith("timetz")) {
+            return rs.getTimestamp(colIdx);  // Returns absolute java.sql.Timestamp
         }
         if (isNumericType(typeName)) {
             return rs.getObject(colIdx);
@@ -376,6 +384,29 @@ public class DataSyncActivity extends AppCompatActivity {
         return rs.getString(colIdx);
     }
 
+    private static String bytesToHex(byte[] bytes) {
+        StringBuilder sb = new StringBuilder();
+        for (byte b : bytes) sb.append(String.format("%02x", b));
+        return sb.toString();
+    }
+
+
+    private static String formatTimestamp(java.sql.Timestamp ts) {
+        String s = ts.toString();
+        // java.sql.Timestamp.toString() gives "yyyy-MM-dd HH:mm:ss.fffffffff"
+        // Trim trailing zeros after decimal point, keep up to 6 digits
+        int dot = s.indexOf('.');
+        if (dot > 0) {
+            String frac = s.substring(dot + 1);
+            // Remove trailing zeros but keep at least one digit
+            frac = frac.replaceAll("0+$", "");
+            if (frac.isEmpty()) return s.substring(0, dot);
+            // Limit to 6 digits (microsecond precision)
+            if (frac.length() > 6) frac = frac.substring(0, 6);
+            return s.substring(0, dot + 1) + frac;
+        }
+        return s;
+    }
     private boolean isNumericType(String typeName) {
         String t = typeName.toUpperCase();
         return t.equals("INT2") || t.equals("INT4") || t.equals("INT8") ||
@@ -613,21 +644,82 @@ public class DataSyncActivity extends AppCompatActivity {
 
     private String formatValue(ResultSet rs, int colIdx, ResultSetMetaData md) throws Exception {
         if (rs.getObject(colIdx) == null) return "NULL";
-        String typeName = md.getColumnTypeName(colIdx);
-        if ("bytea".equalsIgnoreCase(typeName) || "vector".equalsIgnoreCase(typeName)) {
+        String typeName = md.getColumnTypeName(colIdx).toLowerCase();
+
+        // Binary types → hex escape
+        if (typeName.equals("bytea")) {
             byte[] bytes = rs.getBytes(colIdx);
             if (bytes == null) return "NULL";
-            StringBuilder hex = new StringBuilder("'");
+            StringBuilder hex = new StringBuilder("'\\x");
             for (byte b : bytes) hex.append(String.format("%02x", b));
             hex.append("'");
             return hex.toString();
         }
-        if ("bool".equalsIgnoreCase(typeName) || "boolean".equalsIgnoreCase(typeName)) {
+
+        // pgvector → cast notation: '[1,2,3]'::vector
+        if (typeName.equals("vector")) {
+            String val = rs.getString(colIdx);
+            if (val == null) return "NULL";
+            return "'" + val.replace("'", "''") + "'::vector";
+        }
+
+        // Boolean
+        if (typeName.equals("bool") || typeName.equals("boolean")) {
             return rs.getBoolean(colIdx) ? "TRUE" : "FALSE";
         }
+
+        // Numeric types → no quotes
         if (isNumericType(typeName)) {
             return rs.getObject(colIdx).toString();
         }
+
+        // timestamp (without tz) → preserve literal value
+        if (typeName.equals("timestamp")) {
+            java.sql.Timestamp ts = rs.getTimestamp(colIdx);
+            if (ts == null) return "NULL";
+            return "'" + formatTimestamp(ts) + "'::timestamp";
+        }
+        // timestamptz → always output with explicit UTC offset to avoid timezone shift
+        if (typeName.startsWith("timestamptz")) {
+            java.sql.Timestamp ts = rs.getTimestamp(colIdx);
+            if (ts == null) return "NULL";
+            java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS");
+            sdf.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+            return "'" + sdf.format(ts) + "+00'::timestamptz";
+        }
+        // date
+        if (typeName.equals("date")) {
+            java.sql.Date d = rs.getDate(colIdx);
+            if (d == null) return "NULL";
+            return "'" + d.toString() + "'::date";
+        }
+        // time / timetz
+        if (typeName.equals("time")) {
+            String val = rs.getString(colIdx);
+            if (val == null) return "NULL";
+            return "'" + val.replace("'", "''") + "'::time";
+        }
+        if (typeName.startsWith("timetz")) {
+            String val = rs.getString(colIdx);
+            if (val == null) return "NULL";
+            return "'" + val.replace("'", "''") + "'::timetz";
+        }
+
+        // jsonb / json
+        if (typeName.equals("jsonb") || typeName.equals("json")) {
+            String val = rs.getString(colIdx);
+            if (val == null) return "NULL";
+            return "'" + val.replace("'", "''") + "'::" + typeName;
+        }
+
+        // uuid
+        if (typeName.equals("uuid")) {
+            String val = rs.getString(colIdx);
+            if (val == null) return "NULL";
+            return "'" + val.replace("'", "''") + "'::uuid";
+        }
+
+        // Default: string with escaping
         String val = rs.getString(colIdx);
         if (val == null) return "NULL";
         return "'" + val.replace("'", "''") + "'";
@@ -897,7 +989,9 @@ public class DataSyncActivity extends AppCompatActivity {
                         }
                     } catch (Exception e) {
                         execFailed++;
-                        execFailMsg.append("表 ").append(r.tableName).append(": ").append(e.getMessage()).append("\n");
+                        String msg = e.getMessage();
+                        if (msg != null && msg.length() > 200) msg = msg.substring(0, 200) + "...";
+                        execFailMsg.append("表 ").append(r.tableName).append(": ").append(msg).append("\n");
                     }
                 }
 
@@ -907,9 +1001,26 @@ public class DataSyncActivity extends AppCompatActivity {
 
                 runOnUiThread(() -> {
                     if (progressDialog != null && progressDialog.isShowing()) progressDialog.dismiss();
-                    String s = "完成！执行 " + execDone + "/" + execTotal + " 条";
-                    if (execFailed > 0) s += "，失败 " + execFailed + " 条（已回滚）";
-                    Toast.makeText(this, s, Toast.LENGTH_LONG).show();
+                    if (execFailed > 0) {
+                        // Show error details
+                        String detail = execFailMsg.length() > 500 ? execFailMsg.substring(0, 500) + "..." : execFailMsg.toString();
+                        ScrollView sv = new ScrollView(DataSyncActivity.this);
+                        TextView tv = new TextView(DataSyncActivity.this);
+                        tv.setText("已回滚。失败 " + execFailed + " 条:\n\n" + detail);
+                        tv.setTextColor(C_RED);
+                        tv.setTextSize(12);
+                        tv.setTypeface(Typeface.MONOSPACE);
+                        int pad = (int)(density * 16);
+                        tv.setPadding(pad, pad, pad, pad);
+                        sv.addView(tv);
+                        new AlertDialog.Builder(DataSyncActivity.this)
+                            .setTitle("同步失败详情")
+                            .setView(sv)
+                            .setPositiveButton("确定", null)
+                            .show();
+                    } else {
+                        Toast.makeText(DataSyncActivity.this, "完成！执行 " + execDone + " 条", Toast.LENGTH_LONG).show();
+                    }
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> {

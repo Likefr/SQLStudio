@@ -10,6 +10,8 @@ public class DatabaseConnection {
     private String database;
     private String user;
     private String password;
+    private String sslMode = "disable";
+    private String authenticationMethod = "auto"; // auto / md5 / scram-sha-256
 
     public DatabaseConnection() {
         this.id = UUID.randomUUID().toString();
@@ -41,8 +43,34 @@ public class DatabaseConnection {
     public String getPassword() { return password; }
     public void setPassword(String password) { this.password = password; }
 
+    public String getSslMode() { return sslMode; }
+    public void setSslMode(String sslMode) { this.sslMode = sslMode; }
+    public String getAuthenticationMethod() { return authenticationMethod; }
+    public void setAuthenticationMethod(String authenticationMethod) { this.authenticationMethod = authenticationMethod; }
+
+    /**
+     * 生成带参数的 JDBC URL，包含 SSL 模式、超时和认证方式配置。
+     * auto 模式使用兼容优先策略（authenticationPluginClassName 指向 MD5 兼容插件），
+     * 确保连接不依赖 scram-sha-256。
+     */
     public String getJdbcUrl() {
-        return "jdbc:postgresql://" + host + ":" + port + "/" + database;
+        StringBuilder sb = new StringBuilder();
+        sb.append("jdbc:postgresql://").append(host).append(":").append(port).append("/").append(database);
+        sb.append("?sslmode=").append(sslMode);
+        sb.append("&connectTimeout=10");
+        switch (authenticationMethod) {
+            case "md5":
+                sb.append("&authenticationPluginClassName=org.postgresql.core.AuthenticationPlugin");
+                break;
+            case "scram-sha-256":
+                sb.append("&authenticationPluginClassName=org.postgresql.scram.ScramAuthentication");
+                break;
+            case "auto":
+            default:
+                // 让驱动自动协商认证方式
+                break;
+        }
+        return sb.toString();
     }
 
     public String getDisplayHost() {

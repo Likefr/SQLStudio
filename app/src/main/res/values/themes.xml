@@ -1,44 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.SQLStudio" parent="Theme.Material3.Light.NoActionBar">
-        <item name="colorPrimary">@color/supabase_green</item>
-        <item name="colorOnPrimary">@color/supabase_white</item>
-        <item name="colorPrimaryContainer">@color/supabase_surface</item>
-        <item name="colorOnPrimaryContainer">@color/supabase_white</item>
-        <item name="colorSecondary">@color/supabase_green</item>
-        <item name="colorOnSecondary">@color/supabase_white</item>
-        <item name="android:colorBackground">@color/supabase_bg</item>
-        <item name="colorOnBackground">@color/supabase_white</item>
-        <item name="colorSurface">@color/supabase_bg</item>
-        <item name="colorOnSurface">@color/supabase_white</item>
-        <item name="colorSurfaceVariant">@color/supabase_surface</item>
-        <item name="colorOnSurfaceVariant">@color/supabase_gray_light</item>
-        <item name="colorOutline">@color/supabase_gray</item>
+        <item name="colorPrimary">@color/light_green</item>
+        <item name="colorOnPrimary">@color/light_white</item>
+        <item name="colorPrimaryContainer">@color/light_surface</item>
+        <item name="colorOnPrimaryContainer">@color/light_white</item>
+        <item name="colorSecondary">@color/light_green</item>
+        <item name="colorOnSecondary">@color/light_white</item>
+        <item name="android:colorBackground">@color/light_bg</item>
+        <item name="colorOnBackground">@color/light_white</item>
+        <item name="colorSurface">@color/light_bg</item>
+        <item name="colorOnSurface">@color/light_white</item>
+        <item name="colorSurfaceVariant">@color/light_surface</item>
+        <item name="colorOnSurfaceVariant">@color/light_gray_light</item>
+        <item name="colorOutline">@color/light_gray</item>
         <item name="colorError">@color/status_red</item>
-        <item name="colorErrorContainer">@color/supabase_surface</item>
-        <item name="colorOnErrorContainer">@color/supabase_white</item>
-        <item name="android:statusBarColor">@color/supabase_bg</item>
-        <item name="android:navigationBarColor">@color/supabase_bg</item>
+        <item name="colorErrorContainer">@color/light_surface</item>
+        <item name="colorOnErrorContainer">@color/light_white</item>
+        <item name="android:statusBarColor">@color/light_bg</item>
+        <item name="android:navigationBarColor">@color/light_bg</item>
     </style>
 
     <style name="Theme.SQLStudio.Dark" parent="Theme.Material3.Dark.NoActionBar">
-        <item name="colorPrimary">@color/supabase_green</item>
-        <item name="colorOnPrimary">@color/supabase_white</item>
-        <item name="colorPrimaryContainer">@color/supabase_surface</item>
-        <item name="colorOnPrimaryContainer">@color/supabase_white</item>
-        <item name="colorSecondary">@color/supabase_green</item>
-        <item name="colorOnSecondary">@color/supabase_white</item>
-        <item name="android:colorBackground">@color/supabase_bg</item>
-        <item name="colorOnBackground">@color/supabase_white</item>
-        <item name="colorSurface">@color/supabase_bg</item>
-        <item name="colorOnSurface">@color/supabase_white</item>
-        <item name="colorSurfaceVariant">@color/supabase_surface</item>
-        <item name="colorOnSurfaceVariant">@color/supabase_gray_light</item>
-        <item name="colorOutline">@color/supabase_gray</item>
+        <item name="colorPrimary">@color/light_green</item>
+        <item name="colorOnPrimary">@color/light_white</item>
+        <item name="colorPrimaryContainer">@color/light_surface</item>
+        <item name="colorOnPrimaryContainer">@color/light_white</item>
+        <item name="colorSecondary">@color/light_green</item>
+        <item name="colorOnSecondary">@color/light_white</item>
+        <item name="android:colorBackground">@color/light_bg</item>
+        <item name="colorOnBackground">@color/light_white</item>
+        <item name="colorSurface">@color/light_bg</item>
+        <item name="colorOnSurface">@color/light_white</item>
+        <item name="colorSurfaceVariant">@color/light_surface</item>
+        <item name="colorOnSurfaceVariant">@color/light_gray_light</item>
+        <item name="colorOutline">@color/light_gray</item>
         <item name="colorError">@color/status_red</item>
-        <item name="colorErrorContainer">@color/supabase_surface</item>
-        <item name="colorOnErrorContainer">@color/supabase_white</item>
-        <item name="android:statusBarColor">@color/supabase_bg</item>
-        <item name="android:navigationBarColor">@color/supabase_bg</item>
+        <item name="colorErrorContainer">@color/light_surface</item>
+        <item name="colorOnErrorContainer">@color/light_white</item>
+        <item name="android:statusBarColor">@color/light_bg</item>
+        <item name="android:navigationBarColor">@color/light_bg</item>
     </style>
 </resources>

@@ -3,6 +3,7 @@ package com.likefr.sqlstudio;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.WindowManager;
 import android.os.StrictMode;
@@ -19,9 +20,9 @@ import android.content.ClipboardManager;
 import android.content.Intent;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import android.widget.AdapterView;
 import java.io.File;
 import java.io.FileWriter;
+import java.io.OutputStream;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
@@ -42,14 +43,18 @@ import com.likefr.sqlstudio.data.ConnectionManager;
 import com.likefr.sqlstudio.data.DatabaseConnection;
 import com.likefr.sqlstudio.engine.SqlEngine;
 
+import java.io.BufferedWriter;
+import java.io.OutputStreamWriter;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.Statement;
+import com.likefr.sqlstudio.widget.DraggableTableView;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
 public class TerminalActivity extends AppCompatActivity {
-
-    private String pendingExportContent = null;
 
     private static final String BG="#0D0D0D", BG_CARD="#18181B", BG_HEADER="#18181B";
     private static final String FG="#A1A1AA", FG_DIM="#45565A", GREEN="#3ECF8E";
@@ -66,6 +71,14 @@ public class TerminalActivity extends AppCompatActivity {
     private boolean alive = true;
     private int dp;
     private List<String> cachedTables = new ArrayList<>();
+
+    private final ActivityResultLauncher<Intent> saveFileLauncher =
+        registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+            if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                Uri uri = result.getData().getData();
+                onSaveFileResult(uri);
+            }
+        });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -108,16 +121,10 @@ public class TerminalActivity extends AppCompatActivity {
         navView.setNavigationItemSelectedListener(item -> {
             drawerLayout.closeDrawer(navView);
             int id = item.getItemId();
-            // 数据库
             if (id == R.id.nav_tables) runCmd("\\dt");
             else if (id == R.id.nav_schemas) runCmd("SELECT schema_name FROM information_schema.schemata ORDER BY schema_name;");
             else if (id == R.id.nav_users) runCmd("SELECT current_user, current_database();");
             else if (id == R.id.nav_version) runCmd("SELECT version();");
-            // 备份导出（弹窗选择方式）
-            else if (id == R.id.nav_export_ddl) showExportDialog("导出结构 (DDL)", "ddl");
-            else if (id == R.id.nav_export_data) showExportDialog("导出数据 (INSERT)", "data");
-            else if (id == R.id.nav_export_full) showExportDialog("导出结构+数据", "full");
-            // 表管理
             else if (id == R.id.nav_create_table) {
                 Intent intent = new Intent(TerminalActivity.this, CreateTableActivity.class);
                 intent.putExtra("connectionId", connectionId);
@@ -126,19 +133,17 @@ public class TerminalActivity extends AppCompatActivity {
             else if (id == R.id.nav_alter_table) pickTableThen("修改表结构", this::showAlterTableDialog);
             else if (id == R.id.nav_drop_table) pickTableThen("删除表", this::confirmDropTable);
             else if (id == R.id.nav_truncate_table) pickTableThen("清空表", this::confirmTruncateTable);
-            // 同步
-            else if (id == R.id.nav_sync_schema) {
-                Intent intent = new Intent(TerminalActivity.this, StructureSyncActivity.class);
-                startActivity(intent);
-            }
-            else if (id == R.id.nav_sync_data) {
-                Intent intent = new Intent(TerminalActivity.this, DataSyncActivity.class);
-                startActivity(intent);
-            }
-            // 数据操作
             else if (id == R.id.nav_browse_table) pickTableThen("查看数据", t -> runCmd("SELECT * FROM " + t + " LIMIT 100;"));
-            else if (id == R.id.nav_export_table) pickTableThen("导出表数据", this::exportTableData);
-            // 工具
+            else if (id == R.id.nav_export_ddl) pickTableThen("导出结构 (DDL)", table -> doExport("导出结构 (DDL)", "ddl", table));
+            else if (id == R.id.nav_export_data) pickTableThen("导出数据 (INSERT)", table -> doExport("导出数据 (INSERT)", "data", table));
+            else if (id == R.id.nav_export_full) doExportFull();
+            else if (id == R.id.nav_sync_schema) startActivity(new Intent(TerminalActivity.this, StructureSyncActivity.class));
+            else if (id == R.id.nav_sync_data) startActivity(new Intent(TerminalActivity.this, DataSyncActivity.class));
+            else if (id == R.id.nav_er_diagram) {
+                Intent erIntent = new Intent(TerminalActivity.this, ErDiagramActivity.class);
+                erIntent.putExtra("connectionId", connectionId);
+                startActivity(erIntent);
+            }
             else if (id == R.id.nav_disconnect || id == R.id.nav_back) finishSafe();
             return true;
         });
@@ -184,7 +189,6 @@ public class TerminalActivity extends AppCompatActivity {
 
         findViewById(R.id.btnExecute).setOnClickListener(v -> executeSql());
 
-        // ── SQL 自动补全 ──
         SqlAutoCompleteAdapter autoCompleteAdapter = new SqlAutoCompleteAdapter(this, android.R.layout.simple_dropdown_item_1line);
         inputEditText.setAdapter(autoCompleteAdapter);
         inputEditText.setThreshold(1);
@@ -198,10 +202,7 @@ public class TerminalActivity extends AppCompatActivity {
         });
         inputEditText.setOnKeyListener((v, kc, ev) -> {
             if (ev.getAction() == android.view.KeyEvent.ACTION_DOWN) {
-                if (kc == android.view.KeyEvent.KEYCODE_ENTER && !ev.isShiftPressed()) {
-                    executeSql();
-                    return true;
-                }
+                if (kc == android.view.KeyEvent.KEYCODE_ENTER && !ev.isShiftPressed()) { executeSql(); return true; }
                 if (kc == android.view.KeyEvent.KEYCODE_TAB) {
                     if (autoCompleteAdapter != null && autoCompleteAdapter.getCount() > 0) {
                         Object first = autoCompleteAdapter.getItem(0);
@@ -221,285 +222,239 @@ public class TerminalActivity extends AppCompatActivity {
         });
     }
 
-    // ── 缓存表列表 ──────────────────────
     private void refreshTableCache() {
         runCmdSilent("SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name", r -> {
             if (r.isSuccess()) { cachedTables.clear(); for (List<String> row : r.rows) cachedTables.add(row.get(0)); }
         });
     }
 
-    // ── 侧边栏功能 ──────────────────────
+    // ── 导出备份（流式写入，支持大数据）─────
 
-    private void exportDDL() {
-        printInfo("正在生成 DDL…");
-        String sql = "SELECT table_name, 'CREATE TABLE ' || table_name || ' (' || "
-            + "string_agg(column_name || ' ' || data_type || "
-            + "CASE WHEN character_maximum_length IS NOT NULL THEN '(' || character_maximum_length || ')' ELSE '' END || "
-            + "CASE WHEN is_nullable='NO' THEN ' NOT NULL' ELSE '' END, ', ' ORDER BY ordinal_position) || ');' AS ddl "
-            + "FROM information_schema.columns WHERE table_schema='public' GROUP BY table_name ORDER BY table_name;";
-        runCmd(sql);
+    private static final int BATCH_SIZE = 1000;
+    private int exportTotal = 0;
+    private int exportDone = 0;
+    private String exportMode = "";  // "single" or "full"
+    private String exportSubMode = "";  // "ddl" or "data"
+    private String exportTableName = "";
+    private Uri exportUri = null;
+
+    /** 先选文件，再后台流式写入 */
+    private void doExport(String title, String mode, String table) {
+        exportMode = "single";
+        exportSubMode = mode;
+        exportTableName = table;
+        String filename = table + "_" + mode + "_" + System.currentTimeMillis() + ".sql";
+        askSaveFile(filename);
     }
 
-    private void exportData() {
-        pickTableThen("导出数据", table -> {
-            printInfo("正在生成 INSERT 语句…");
-            String sql = "SELECT * FROM " + table + ";";
-            engine.execute(sql, r -> {
-                if (!alive) return;
-                runOnUiThread(() -> {
-                    if (!alive) return;
-                    if (!r.isSuccess()) { printError(r.error); return; }
-                    StringBuilder sb = new StringBuilder();
-                    for (List<String> row : r.rows) {
-                        sb.append("INSERT INTO ").append(table).append(" VALUES (");
-                        for (int i = 0; i < row.size(); i++) {
-                            if (i > 0) sb.append(", ");
-                            String v = row.get(i);
-                            if (v == null || v.equals("NULL")) sb.append("NULL");
-                            else sb.append("'").append(v.replace("'", "''")).append("'");
-                        }
-                        sb.append(");\n");
-                    }
-                    printInfo("-- " + table + " (" + r.rows.size() + " rows)\n" + sb);
-                });
-            });
-        });
+    private void doExportFull() {
+        exportMode = "full";
+        String filename = conn.getDatabase() + "_full_backup_" + System.currentTimeMillis() + ".sql";
+        askSaveFile(filename);
     }
 
-    private void exportFull() {
-        printInfo("正在导出完整备份…");
-        String ddl = "SELECT 'CREATE TABLE ' || table_name || ' (' || "
-            + "string_agg(column_name || ' ' || data_type || "
-            + "CASE WHEN character_maximum_length IS NOT NULL THEN '(' || character_maximum_length || ')' ELSE '' END || "
-            + "CASE WHEN is_nullable='NO' THEN ' NOT NULL' ELSE '' END, ', ' ORDER BY ordinal_position) || ');' AS ddl "
-            + "FROM information_schema.columns WHERE table_schema='public' GROUP BY table_name ORDER BY table_name;";
-        engine.execute(ddl, r -> {
-            if (!alive) return;
-            StringBuilder sb = new StringBuilder("-- SQL Studio Full Backup\n-- " + LocalDateTime.now() + "\n-- Database: " + conn.getDatabase() + "\n\n");
-            if (r.isSuccess()) {
-                for (List<String> row : r.rows) sb.append(row.get(row.size()-1)).append("\n\n");
-            }
-            String finalDdl = sb.toString();
-            if (cachedTables.isEmpty()) {
-                runOnUiThread(() -> printInfo(finalDdl + "\n-- No table data to export."));
+    private void askSaveFile(String filename) {
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/sql");
+        intent.putExtra(Intent.EXTRA_TITLE, filename);
+        saveFileLauncher.launch(intent);
+    }
+
+    /** File picker result → start streaming export */
+    private void onSaveFileResult(Uri uri) {
+        exportUri = uri;
+        exportDone = 0;
+        if ("single".equals(exportMode)) {
+            printInfo("正在备份: " + exportTableName + "…");
+            new Thread(() -> streamExportSingle(exportTableName, uri)).start();
+        } else {
+            printInfo("正在备份: 获取表列表…");
+            new Thread(() -> streamExportFull(uri)).start();
+        }
+    }
+
+    /** Single table streaming export */
+    private void streamExportSingle(String table, Uri uri) {
+        try {
+            Connection jdbc = engine.getConnection();
+            if (jdbc == null) { runOnUiThread(() -> printError("未连接")); return; }
+
+            OutputStream os = getContentResolver().openOutputStream(uri);
+            BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(os, "UTF-8"));
+
+            writer.write("-- SQL Studio Export\n");
+            writer.write("-- Table: " + table + "\n");
+            writer.write("-- Time: " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")) + "\n\n");
+
+            if ("ddl".equals(exportSubMode)) {
+                // DDL only
+                String ddlSql = "SELECT 'CREATE TABLE ' || table_name || ' (' || string_agg(column_name || ' ' || data_type || "
+                    + "CASE WHEN character_maximum_length IS NOT NULL THEN '(' || character_maximum_length || ')' ELSE '' END || "
+                    + "CASE WHEN is_nullable='NO' THEN ' NOT NULL' ELSE '' END, ', ' ORDER BY ordinal_position) || ');' AS ddl "
+                    + "FROM information_schema.columns WHERE table_schema='public' AND table_name='" + table + "' GROUP BY table_name;";
+                try (Statement ds = jdbc.createStatement(); ResultSet drs = ds.executeQuery(ddlSql)) {
+                    while (drs.next()) writer.write(drs.getString(1) + "\n");
+                }
+                writer.flush(); writer.close(); os.close();
+                runOnUiThread(() -> { printSuccess("备份完成: " + table + " 结构"); toast("已保存"); });
                 return;
             }
-            exportTableDataRecursive(new ArrayList<>(cachedTables), finalDdl, new StringBuilder());
-        });
-    }
 
-    private void exportTableDataRecursive(List<String> tables, String ddl, StringBuilder data) {
-        if (tables.isEmpty()) {
-            runOnUiThread(() -> printInfo(ddl + "\n" + data));
-            return;
-        }
-        String table = tables.remove(0);
-        String sql = "SELECT * FROM " + table + ";";
-        engine.execute(sql, r -> {
-            StringBuilder sb = new StringBuilder(data);
-            sb.append("\n-- Data: ").append(table).append("\n");
-            if (r.isSuccess()) {
-                for (List<String> row : r.rows) {
-                    sb.append("INSERT INTO ").append(table).append(" VALUES (");
-                    for (int i = 0; i < row.size(); i++) {
-                        if (i > 0) sb.append(", ");
-                        String v = row.get(i);
-                        if (v == null || v.equals("NULL")) sb.append("NULL");
-                        else sb.append("'").append(v.replace("'", "''")).append("'");
-                    }
-                    sb.append(");\n");
-                }
+            // Data export - count first
+            long totalRows = 0;
+            try (Statement cs = jdbc.createStatement();
+                 ResultSet crs = cs.executeQuery("SELECT COUNT(*) FROM " + table)) {
+                if (crs.next()) totalRows = crs.getLong(1);
             }
-            exportTableDataRecursive(tables, ddl, sb);
-        });
-    }
+            writer.write("-- Rows: " + totalRows + "\n\n");
 
+            // Stream data in batches
+            long exported = 0;
+            Statement stmt = jdbc.createStatement(ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY);
+            stmt.setFetchSize(BATCH_SIZE);
+            ResultSet rs = stmt.executeQuery("SELECT * FROM " + table);
+            java.sql.ResultSetMetaData meta = rs.getMetaData();
+            int colCount = meta.getColumnCount();
 
-    // ── 备份导出弹窗 ───────────────────
-
-    private void showExportDialog(String title, String mode) {
-        if ("ddl".equals(mode)) {
-            pickTableThen(title, table -> doExport(title, "ddl", table));
-        } else if ("data".equals(mode)) {
-            pickTableThen(title, table -> doExport(title, "data", table));
-        } else {
-            doExportFullDialog(title);
-        }
-    }
-
-    private void doExport(String title, String mode, String table) {
-        String sql;
-        if ("ddl".equals(mode)) {
-            sql = "SELECT 'CREATE TABLE ' || table_name || ' (' || string_agg(column_name || ' ' || data_type || "
-                + "CASE WHEN character_maximum_length IS NOT NULL THEN '(' || character_maximum_length || ')' ELSE '' END || "
-                + "CASE WHEN is_nullable='NO' THEN ' NOT NULL' ELSE '' END, ', ' ORDER BY ordinal_position) || ');' AS ddl "
-                + "FROM information_schema.columns WHERE table_schema='public' AND table_name='" + table + "' GROUP BY table_name;";
-        } else {
-            sql = "SELECT * FROM " + table + ";";
-        }
-        printInfo("正在生成 " + title + "…");
-        engine.execute(sql, r -> runOnUiThread(() -> {
-            if (!r.isSuccess()) { printError(r.error); return; }
-            String text;
-            if ("ddl".equals(mode)) {
-                StringBuilder sb = new StringBuilder("-- " + table + " DDL\n\n");
-                for (List<String> row : r.rows) sb.append(row.get(row.size()-1)).append("\n");
-                text = sb.toString();
-            } else {
-                StringBuilder sb = new StringBuilder("-- " + table + " INSERT\n\n");
-                for (List<String> row : r.rows) {
-                    sb.append("INSERT INTO ").append(table).append(" VALUES (");
-                    for (int i = 0; i < row.size(); i++) {
-                        if (i > 0) sb.append(", ");
-                        String v = row.get(i);
-                        if (v == null || v.equals("NULL")) sb.append("NULL");
-                        else sb.append("'").append(v.replace("'", "''")).append("'");
-                    }
-                    sb.append(");\n");
-                }
-                text = sb.toString();
-            }
-            showExportChoice(title, text);
-        }));
-    }
-
-    private void doExportFullDialog(String title) {
-        printInfo("正在生成完整备份…");
-        String ddl = "SELECT 'CREATE TABLE ' || table_name || ' (' || string_agg(column_name || ' ' || data_type || "
-            + "CASE WHEN character_maximum_length IS NOT NULL THEN '(' || character_maximum_length || ')' ELSE '' END || "
-            + "CASE WHEN is_nullable='NO' THEN ' NOT NULL' ELSE '' END, ', ' ORDER BY ordinal_position) || ');' AS ddl "
-            + "FROM information_schema.columns WHERE table_schema='public' GROUP BY table_name ORDER BY table_name;";
-        engine.execute(ddl, r -> {
-            if (!alive) return;
-            StringBuilder sb = new StringBuilder("-- SQL Studio Full Backup\n-- " + LocalDateTime.now() + "\n-- Database: " + conn.getDatabase() + "\n\n");
-            if (r.isSuccess()) { for (List<String> row : r.rows) sb.append(row.get(row.size()-1)).append("\n\n"); }
-            showExportChoice(title, sb.toString());
-        });
-    }
-
-    private void showExportChoice(String title, String text) {
-        runOnUiThread(() -> new MaterialAlertDialogBuilder(this)
-            .setTitle(title)
-            .setItems(new String[]{"保存到文件", "显示文本（可复制）"}, (d, which) -> {
-                if (which == 0) {
-                    String filename = "export_" + System.currentTimeMillis() + ".sql";
-                    java.io.File dir = new java.io.File(getExternalFilesDir(null), "exports");
-                    dir.mkdirs();
-                    java.io.File file = new java.io.File(dir, filename);
-                    try {
-                        java.io.FileWriter fw = new java.io.FileWriter(file);
-                        fw.write(text);
-                        fw.close();
-                        toast("已保存: " + file.getAbsolutePath());
-                        printSuccess("已导出到 " + file.getAbsolutePath());
-                    } catch (Exception e) {
-                        toast("保存失败: " + e.getMessage());
-                    }
-                } else {
-                    showTextPreview(title, text);
-                }
-            })
-            .show());
-    }
-
-    // ── 文本预览弹窗 ───────────────────
-
-    private void showTextPreview(String title, String text) {
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-            .setTitle(title)
-            .setView(R.layout.dialog_text_preview)
-            .setPositiveButton("关闭", null)
-            .show();
-        EditText etPreview = dialog.findViewById(R.id.etPreview);
-        if (etPreview != null) etPreview.setText(text);
-        MaterialButton btnCopy = dialog.findViewById(R.id.btnCopyAll);
-        if (btnCopy != null) {
-            btnCopy.setOnClickListener(v -> {
-                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                cm.setPrimaryClip(ClipData.newPlainText("sql", text));
-                toast("已复制到剪贴板");
-            });
-        }
-    }
-
-    // ── 同步功能 ───────────────────────
-
-    private void syncSchema(String table) {
-        printInfo("正在获取 " + table + " 结构信息…");
-        String sql = "SELECT column_name, data_type, character_maximum_length, is_nullable, column_default, "
-            + "col_description((table_schema||'.'||table_name)::regclass, ordinal_position) AS comment "
-            + "FROM information_schema.columns WHERE table_schema='public' AND table_name='" + table + "' ORDER BY ordinal_position;";
-        engine.execute(sql, r -> runOnUiThread(() -> {
-            if (!r.isSuccess()) { printError(r.error); return; }
-            StringBuilder sb = new StringBuilder(table + " 结构同步报告\n\n");
-            sb.append("-- 生成 DDL\n\n");
-            sb.append("CREATE TABLE ").append(table).append(" (\n");
-            for (int i = 0; i < r.rows.size(); i++) {
-                List<String> row = r.rows.get(i);
-                String colName = row.get(0), dataType = row.get(1), maxLen = row.get(2);
-                String nullable = row.get(3), defVal = row.get(4), comment = row.get(5);
-                sb.append("  ").append(colName).append(" ").append(dataType);
-                if (maxLen != null && !maxLen.equals("NULL")) sb.append("(").append(maxLen).append(")");
-                if ("NO".equals(nullable)) sb.append(" NOT NULL");
-                if (defVal != null && !defVal.equals("NULL")) sb.append(" DEFAULT ").append(defVal);
-                if (i < r.rows.size() - 1) sb.append(",");
-                sb.append("\n");
-                if (comment != null && !comment.equals("NULL"))
-                    sb.append("  -- ").append(comment).append("\n");
-            }
-            sb.append(");\n");
-
-            String idxSql = "SELECT indexname, indexdef FROM pg_indexes WHERE tablename='" + table + "';";
-            engine.execute(idxSql, ir -> runOnUiThread(() -> {
-                if (ir.isSuccess() && !ir.rows.isEmpty()) {
-                    StringBuilder idxSb = new StringBuilder(sb);
-                    idxSb.append("\n-- 索引\n");
-                    for (List<String> idx : ir.rows) {
-                        idxSb.append(idx.get(1)).append(";\n");
-                    }
-                    showExportChoice(table + " 结构同步", idxSb.toString());
-                } else {
-                    showExportChoice(table + " 结构同步", sb.toString());
-                }
-            }));
-        }));
-    }
-
-    private void syncData(String table) {
-        printInfo("正在同步 " + table + " 数据…");
-        engine.execute("SELECT * FROM " + table + ";", r -> runOnUiThread(() -> {
-            if (!r.isSuccess()) { printError(r.error); return; }
-            StringBuilder sb = new StringBuilder("-- " + table + " 数据同步\n-- " + r.rows.size() + " rows\n\n");
-            sb.append("TRUNCATE TABLE ").append(table).append(";\n\n");
-            for (List<String> row : r.rows) {
+            while (rs.next()) {
+                StringBuilder sb = new StringBuilder();
                 sb.append("INSERT INTO ").append(table).append(" VALUES (");
-                for (int i = 0; i < row.size(); i++) {
-                    if (i > 0) sb.append(", ");
-                    String v = row.get(i);
-                    if (v == null || v.equals("NULL")) sb.append("NULL");
-                    else sb.append("'").append(v.replace("'", "''")).append("'");
+                for (int i = 1; i <= colCount; i++) {
+                    if (i > 1) sb.append(", ");
+                    String v = rs.getString(i);
+                    if (rs.wasNull() || v == null) {
+                        sb.append("NULL");
+                    } else {
+                        sb.append("'").append(v.replace("'", "''")).append("'");
+                    }
                 }
                 sb.append(");\n");
+                writer.write(sb.toString());
+
+                exported++;
+                if (exported % BATCH_SIZE == 0) {
+                    writer.flush();
+                    long e = exported;
+                    long t = totalRows;
+                    runOnUiThread(() -> printInfo("正在备份: " + table + " " + e + "/" + t + " 行"));
+                }
             }
-            showExportChoice(table + " 数据同步", sb.toString());
-        }));
+
+            rs.close();
+            stmt.close();
+            writer.flush();
+            writer.close();
+            os.close();
+
+            long finalExported = exported;
+            runOnUiThread(() -> {
+                printSuccess("备份完成: " + table + " (" + finalExported + " 行)");
+                toast("已保存: " + finalExported + " 行");
+            });
+        } catch (Exception e) {
+            runOnUiThread(() -> printError("备份失败: " + e.getMessage()));
+        }
     }
 
-    private final ActivityResultLauncher<Intent> saveFileLauncher =
-        registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
-            if (result.getResultCode() == RESULT_OK && result.getData() != null && pendingExportContent != null) {
-                try {
-                    android.net.Uri uri = result.getData().getData();
-                    java.io.OutputStream os = getContentResolver().openOutputStream(uri);
-                    os.write(pendingExportContent.getBytes("UTF-8"));
-                    os.close();
-                    printSuccess("已保存到: " + uri.getLastPathSegment());
-                } catch (Exception e) {
-                    toast("保存失败: " + e.getMessage());
+    /** Full backup streaming export */
+    private void streamExportFull(Uri uri) {
+        try {
+            Connection jdbc = engine.getConnection();
+            if (jdbc == null) { runOnUiThread(() -> printError("未连接")); return; }
+
+            OutputStream os = getContentResolver().openOutputStream(uri);
+            BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(os, "UTF-8"));
+
+            writer.write("-- SQL Studio Full Backup\n");
+            writer.write("-- Database: " + conn.getDatabase() + "\n");
+            writer.write("-- Time: " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")) + "\n\n");
+
+            // 1. DDL for all tables
+            String ddlSql = "SELECT table_name, 'CREATE TABLE ' || table_name || ' (' || "
+                + "string_agg(column_name || ' ' || data_type || "
+                + "CASE WHEN character_maximum_length IS NOT NULL THEN '(' || character_maximum_length || ')' ELSE '' END || "
+                + "CASE WHEN is_nullable='NO' THEN ' NOT NULL' ELSE '' END, ', ' ORDER BY ordinal_position) || ');' AS ddl "
+                + "FROM information_schema.columns WHERE table_schema='public' GROUP BY table_name ORDER BY table_name;";
+            try (Statement ds = jdbc.createStatement(); ResultSet drs = ds.executeQuery(ddlSql)) {
+                while (drs.next()) {
+                    writer.write("-- DDL: " + drs.getString(1) + "\n");
+                    writer.write(drs.getString(2) + "\n\n");
                 }
-                pendingExportContent = null;
             }
-        });
+
+            // 2. Data for each table, streamed
+            int totalTables = cachedTables.size();
+            for (int i = 0; i < totalTables; i++) {
+                if (!alive) break;
+                String table = cachedTables.get(i);
+                int idx = i + 1;
+                runOnUiThread(() -> printInfo("正在备份: " + table + " (" + idx + "/" + totalTables + ")"));
+
+                writer.write("-- Data: " + table + "\n");
+
+                long exported = 0;
+                Statement stmt = jdbc.createStatement(ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY);
+                stmt.setFetchSize(BATCH_SIZE);
+                ResultSet rs;
+                try {
+                    rs = stmt.executeQuery("SELECT * FROM " + table);
+                } catch (Exception e) {
+                    writer.write("-- Error: " + e.getMessage() + "\n\n");
+                    stmt.close();
+                    continue;
+                }
+
+                java.sql.ResultSetMetaData meta = rs.getMetaData();
+                int colCount = meta.getColumnCount();
+                boolean hasData = false;
+
+                while (rs.next()) {
+                    hasData = true;
+                    StringBuilder sb = new StringBuilder();
+                    sb.append("INSERT INTO ").append(table).append(" VALUES (");
+                    for (int c = 1; c <= colCount; c++) {
+                        if (c > 1) sb.append(", ");
+                        String v = rs.getString(c);
+                        if (rs.wasNull() || v == null) {
+                            sb.append("NULL");
+                        } else {
+                            sb.append("'").append(v.replace("'", "''")).append("'");
+                        }
+                    }
+                    sb.append(");\n");
+                    writer.write(sb.toString());
+
+                    exported++;
+                    if (exported % BATCH_SIZE == 0) {
+                        writer.flush();
+                        long e = exported;
+                        runOnUiThread(() -> printInfo("正在备份: " + table + " " + e + " 行"));
+                    }
+                }
+
+                if (!hasData) writer.write("-- (empty)\n");
+                writer.write("\n");
+
+                rs.close();
+                stmt.close();
+
+                long finalExported = exported;
+                runOnUiThread(() -> printSuccess("✓ " + table + " (" + finalExported + " 行)"));
+            }
+
+            writer.flush();
+            writer.close();
+            os.close();
+
+            runOnUiThread(() -> {
+                printSuccess("备份完成! 共 " + totalTables + " 张表");
+                toast("全量备份完成");
+            });
+        } catch (Exception e) {
+            runOnUiThread(() -> printError("备份失败: " + e.getMessage()));
+        }
+    }
 
     // ── Activity Result ─────────────────
 
@@ -536,85 +491,46 @@ public class TerminalActivity extends AppCompatActivity {
 
     private void confirmDropTable(String table) {
         new MaterialAlertDialogBuilder(this)
-            .setTitle("删除表")
-            .setMessage("确定要删除表 \"" + table + "\" 吗？\n此操作不可撤销！")
+            .setTitle("删除表").setMessage("确定要删除表 \"" + table + "\" 吗？\n此操作不可撤销！")
             .setPositiveButton("删除", (d, w) -> {
                 String sql = "DROP TABLE " + table + ";";
                 printPrompt(sql);
-                engine.execute(sql, r -> runOnUiThread(() -> {
-                    renderResult(r);
-                    if (r.isSuccess()) { printSuccess("Table " + table + " dropped"); refreshTableCache(); }
-                }));
-            })
-            .setNegativeButton("取消", null)
-            .show();
+                engine.execute(sql, r -> runOnUiThread(() -> { renderResult(r); if (r.isSuccess()) { printSuccess("Table " + table + " dropped"); refreshTableCache(); } }));
+            }).setNegativeButton("取消", null).show();
     }
 
     private void confirmTruncateTable(String table) {
         new MaterialAlertDialogBuilder(this)
-            .setTitle("清空表")
-            .setMessage("确定要清空表 \"" + table + "\" 的所有数据吗？")
+            .setTitle("清空表").setMessage("确定要清空表 \"" + table + "\" 的所有数据吗？")
             .setPositiveButton("清空", (d, w) -> {
                 String sql = "TRUNCATE TABLE " + table + ";";
                 printPrompt(sql);
                 engine.execute(sql, r -> runOnUiThread(() -> renderResult(r)));
-            })
-            .setNegativeButton("取消", null)
-            .show();
-    }
-
-    private void exportTableData(String table) {
-        printInfo("正在导出 " + table + " 数据…");
-        engine.execute("SELECT * FROM " + table + ";", r -> {
-            if (!alive) return;
-            runOnUiThread(() -> {
-                if (!r.isSuccess()) { printError(r.error); return; }
-                StringBuilder sb = new StringBuilder("-- " + table + " (" + r.rows.size() + " rows)\n");
-                for (List<String> row : r.rows) {
-                    sb.append("INSERT INTO ").append(table).append(" VALUES (");
-                    for (int i = 0; i < row.size(); i++) {
-                        if (i > 0) sb.append(", ");
-                        String v = row.get(i);
-                        if (v == null || v.equals("NULL")) sb.append("NULL");
-                        else sb.append("'").append(v.replace("'", "''")).append("'");
-                    }
-                    sb.append(");\n");
-                }
-                printInfo(sb.toString());
-            });
-        });
+            }).setNegativeButton("取消", null).show();
     }
 
     // ── 表选择弹窗 ──────────────────────
     private void pickTableThen(String title, TableAction action) {
         if (cachedTables.isEmpty()) {
-            runCmdSilent("SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name;", r -> {
-                runOnUiThread(() -> {
-                    if (!r.isSuccess()) { printError(r.error); return; }
-                    cachedTables.clear();
-                    for (List<String> row : r.rows) cachedTables.add(row.get(0));
-                    showTablePicker(title, action);
-                });
-            });
-        } else {
-            showTablePicker(title, action);
-        }
+            runCmdSilent("SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name;", r -> runOnUiThread(() -> {
+                if (!r.isSuccess()) { printError(r.error); return; }
+                cachedTables.clear();
+                for (List<String> row : r.rows) cachedTables.add(row.get(0));
+                showTablePicker(title, action);
+            }));
+        } else showTablePicker(title, action);
     }
 
     private void showTablePicker(String title, TableAction action) {
         if (cachedTables.isEmpty()) { printInfo("没有找到表"); return; }
-        String[] tables = cachedTables.toArray(new String[0]);
-        new MaterialAlertDialogBuilder(this)
-            .setTitle(title)
-            .setItems(tables, (d, which) -> action.run(tables[which]))
-            .setNegativeButton("取消", null)
-            .show();
+        new MaterialAlertDialogBuilder(this).setTitle(title)
+            .setItems(cachedTables.toArray(new String[0]), (d, which) -> action.run(cachedTables.get(which)))
+            .setNegativeButton("取消", null).show();
     }
 
     interface TableAction { void run(String table); }
 
     // ── SQL 执行 ─────────────────────────
-
     private interface SafeAction { void run(); }
 
     private void runCmd(String sql) {
@@ -640,39 +556,19 @@ public class TerminalActivity extends AppCompatActivity {
         checkDangerousSql(sql, () -> engine.execute(sql, r -> { if (alive) runOnUiThread(() -> { if (alive) { renderResult(r); scrollToBottom(); } }); }));
     }
 
-    // ── 危险 SQL 检测 ───────────────────
-
     private void checkDangerousSql(String sql, SafeAction action) {
         String upper = sql.toUpperCase().trim();
         String warning = null;
-
-        if (upper.startsWith("DELETE") && !upper.contains("WHERE")) {
-            warning = "DELETE 没有 WHERE 条件\n将删除该表所有数据！";
-        }
-        else if (upper.startsWith("UPDATE") && !upper.contains("WHERE")) {
-            warning = "UPDATE 没有 WHERE 条件\n将更新该表所有数据！";
-        }
-        else if (upper.startsWith("TRUNCATE")) {
-            warning = "TRUNCATE 将清空表数据\n不可回滚！";
-        }
-        else if (upper.startsWith("DROP ")) {
-            warning = "DROP 操作将永久删除对象\n不可撤销！";
-        }
-        else if (upper.startsWith("ALTER ") && upper.contains("DROP COLUMN")) {
-            warning = "将删除列及其所有数据\n不可撤销！";
-        }
-
+        if (upper.startsWith("DELETE") && !upper.contains("WHERE")) warning = "DELETE 没有 WHERE 条件\n将删除该表所有数据！";
+        else if (upper.startsWith("UPDATE") && !upper.contains("WHERE")) warning = "UPDATE 没有 WHERE 条件\n将更新该表所有数据！";
+        else if (upper.startsWith("TRUNCATE")) warning = "TRUNCATE 将清空表数据\n不可回滚！";
+        else if (upper.startsWith("DROP ")) warning = "DROP 操作将永久删除对象\n不可撤销！";
+        else if (upper.startsWith("ALTER ") && upper.contains("DROP COLUMN")) warning = "将删除列及其所有数据\n不可撤销！";
         if (warning != null) {
             String w = warning;
-            runOnUiThread(() -> new MaterialAlertDialogBuilder(this)
-                .setTitle("确认执行")
-                .setMessage(w + "\n\n" + sql)
-                .setPositiveButton("执行", (d, v) -> action.run())
-                .setNegativeButton("取消", (d, v) -> printInfo("已取消"))
-                .show());
-        } else {
-            action.run();
-        }
+            runOnUiThread(() -> new MaterialAlertDialogBuilder(this).setTitle("确认执行").setMessage(w + "\n\n" + sql)
+                .setPositiveButton("执行", (d, v) -> action.run()).setNegativeButton("取消", (d, v) -> printInfo("已取消")).show());
+        } else action.run();
     }
 
     // ── 渲染 ─────────────────────────────
@@ -683,51 +579,23 @@ public class TerminalActivity extends AppCompatActivity {
             if (r.columns.isEmpty() && r.rows.isEmpty()) {
                 String msg = r.affectedRows > 0 ? r.affectedRows + " rows affected" : "Query OK";
                 printSuccess(msg + "  " + r.executionTimeMs + "ms");
-            } else {
-                printSuccess(r.rowCount + " rows  " + r.executionTimeMs + "ms");
-                renderTable(r);
-            }
+            } else { printSuccess(r.rowCount + " rows  " + r.executionTimeMs + "ms"); renderTable(r); }
         } catch (Exception e) { printError("Render: " + e.getMessage()); }
     }
 
     private void renderTable(SqlEngine.QueryResult r) {
         if (r.columns.isEmpty()) return;
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable cardBg = new GradientDrawable();
-        cardBg.setColor(Color.parseColor(BG_CARD));
-        cardBg.setCornerRadius(8*dp);
-        cardBg.setStroke(1*dp, Color.parseColor("#2A2A2E"));
-        card.setBackground(cardBg);
-
-        LinearLayout headerRow = new LinearLayout(this);
-        headerRow.setOrientation(LinearLayout.HORIZONTAL);
-        GradientDrawable hBg = new GradientDrawable();
-        hBg.setColor(Color.parseColor(BG_HEADER));
-        hBg.setCornerRadii(new float[]{8*dp,8*dp,8*dp,8*dp,0,0,0,0});
-        headerRow.setBackground(hBg);
-        headerRow.setPadding(4*dp,8*dp,4*dp,8*dp);
-        for (String col : r.columns) { TextView tv = mkCell(col, GREEN, true); headerRow.addView(tv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)); }
-        card.addView(headerRow);
-
-        for (int i = 0; i < r.rows.size(); i++) {
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setBackgroundColor(Color.parseColor(i%2==0 ? BG : "#111113"));
-            row.setPadding(4*dp,6*dp,4*dp,6*dp);
-            for (String val : r.rows.get(i)) {
-                String c = (val==null||val.equals("NULL")) ? FG_DIM : FG;
-                TextView tv = mkCell(val!=null?val:"NULL", c, false);
-                row.addView(tv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-            }
-            card.addView(row);
-        }
+        // 限制行数，避免过多渲染
+        int maxRows = Math.min(r.rows.size(), 500);
+        List<List<String>> displayRows = r.rows.subList(0, maxRows);
+        DraggableTableView tableView = new DraggableTableView(this);
+        tableView.setData(r.columns, displayRows);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.topMargin = 4*dp; lp.bottomMargin = 8*dp;
-        card.setLayoutParams(lp);
+        tableView.setLayoutParams(lp);
         HorizontalScrollView hScroll = new HorizontalScrollView(this);
-        hScroll.addView(card);
-        outputLayout.addView(hScroll);
+        hScroll.addView(tableView); outputLayout.addView(hScroll);
+        if (maxRows < r.rows.size()) printInfo("(仅显示前 " + maxRows + " 行)");
     }
 
     private TextView mkCell(String t, String c, boolean bold) {
@@ -735,8 +603,7 @@ public class TerminalActivity extends AppCompatActivity {
         tv.setText(t); tv.setTextColor(Color.parseColor(c));
         tv.setTypeface(Typeface.MONOSPACE, bold ? Typeface.BOLD : Typeface.NORMAL);
         tv.setTextSize(12); tv.setPadding(8*dp,4*dp,8*dp,4*dp);
-        tv.setMaxLines(10); tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        tv.setMinWidth(120*dp);
+        tv.setMaxLines(10); tv.setEllipsize(android.text.TextUtils.TruncateAt.END); tv.setMinWidth(120*dp);
         return tv;
     }
 
@@ -751,17 +618,13 @@ public class TerminalActivity extends AppCompatActivity {
         tv.setText(text); tv.setTextColor(Color.parseColor(fg));
         tv.setTypeface(Typeface.MONOSPACE); tv.setTextSize(13); tv.setLineSpacing(4f,1f);
         tv.setPadding(14*dp,10*dp,14*dp,10*dp);
-        GradientDrawable d = new GradientDrawable();
-        d.setCornerRadius(8*dp);
-        d.setColor(Color.parseColor(bg != null ? bg : BG_CARD));
-        tv.setBackground(d);
+        GradientDrawable d = new GradientDrawable(); d.setCornerRadius(8*dp);
+        d.setColor(Color.parseColor(bg != null ? bg : BG_CARD)); tv.setBackground(d);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = 3*dp; lp.bottomMargin = 3*dp;
-        tv.setLayoutParams(lp);
+        lp.topMargin = 3*dp; lp.bottomMargin = 3*dp; tv.setLayoutParams(lp);
         return tv;
     }
 
-    // ── 工具 ─────────────────────────────
     private void scrollToBottom() { if (scrollView!=null) scrollView.post(() -> scrollView.fullScroll(ScrollView.FOCUS_DOWN)); }
     private void toast(String m) { runOnUiThread(() -> Toast.makeText(this,m,Toast.LENGTH_LONG).show()); }
     private void finishSafe() { if (engine!=null) engine.disconnect(); finish(); }

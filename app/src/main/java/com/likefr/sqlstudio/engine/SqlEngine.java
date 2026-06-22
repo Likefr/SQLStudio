@@ -123,6 +123,8 @@ public class SqlEngine {
         } catch (Exception e) { return QueryResult.error(e.getMessage(), System.currentTimeMillis() - start); }
     }
 
+    public Connection getConnection() { return jdbc; }
+
     public void disconnect() {
         try { if (jdbc != null) jdbc.close(); } catch (Exception ignored) {}
         jdbc = null;

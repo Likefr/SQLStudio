@@ -6,25 +6,25 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fitsSystemWindows="true"
-    android:background="#0D0D0D">
+    android:background="@color/light_bg">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:background="#0D0D0D">
+        android:background="@color/light_bg">
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="48dp"
-            android:background="#0D0D0D"
+            android:background="@color/light_bg"
             app:navigationIcon="@drawable/ic_menu"
             app:menu="@menu/menu_terminal"
-            app:titleTextColor="#FFFFFF"
-            app:subtitleTextColor="#A1A1AA"
-            app:navigationIconTint="#A1A1AA" />
+            app:titleTextColor="@color/light_white"
+            app:subtitleTextColor="@color/light_gray_light"
+            app:navigationIconTint="@color/light_gray_light" />
 
         <ScrollView
             android:id="@+id/outputScrollView"
@@ -33,7 +33,7 @@
             android:layout_weight="1"
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
-            android:background="#0D0D0D"
+            android:background="@color/light_bg"
             android:clipToPadding="false"
             android:fadeScrollbars="false">
 
@@ -53,16 +53,7 @@
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:padding="10dp"
-            android:background="#0D0D0D">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="→"
-                android:textColor="#3ECF8E"
-                android:textSize="18sp"
-                android:fontFamily="monospace"
-                android:layout_marginEnd="8dp" />
+            android:background="@color/light_bg">
 
             <AutoCompleteTextView
                 android:id="@+id/inputEditText"
@@ -72,8 +63,8 @@
                 android:background="@drawable/bg_input_dark"
                 android:fontFamily="monospace"
                 android:hint="输入 SQL…"
-                android:textColorHint="#45565A"
-                android:textColor="#3ECF8E"
+                android:textColorHint="@color/light_gray"
+                android:textColor="@color/light_green"
                 android:textSize="14sp"
                 android:paddingStart="14dp"
                 android:paddingEnd="14dp"
@@ -82,7 +73,7 @@
                 android:importantForAutofill="no"
                 android:completionThreshold="1"
                 android:dropDownAnchor="@id/inputEditText"
-                android:popupBackground="#18181B" />
+                android:popupBackground="@color/light_surface" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnExecute"
@@ -96,10 +87,10 @@
                 android:insetBottom="0dp"
                 android:text="RUN"
                 android:textSize="10sp"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/light_white"
                 android:fontFamily="monospace"
                 android:padding="0dp"
-                app:backgroundTint="#3ECF8E"
+                app:backgroundTint="@color/light_green"
                 app:cornerRadius="8dp"
                 app:elevation="0dp" />
 
@@ -113,8 +104,8 @@
         android:layout_height="match_parent"
         android:layout_gravity="start"
         android:fitsSystemWindows="true"
-        android:background="#0D0D0D"
-        app:itemTextColor="#A1A1AA"
+        android:background="@color/light_bg"
+        app:itemTextColor="@color/light_gray_light"
         app:itemIconTint="@null"
         app:menu="@menu/menu_drawer"
         app:headerLayout="@layout/nav_header" />

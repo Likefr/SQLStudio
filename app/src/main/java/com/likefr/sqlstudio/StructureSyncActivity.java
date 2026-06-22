@@ -330,14 +330,22 @@ public class StructureSyncActivity extends AppCompatActivity {
         if (!addGroup.items.isEmpty()) result.add(addGroup);
     }
 
+
+    private Map<String, String> getSeqStructOnly(Map<String, String> full) {
+        Map<String, String> m = new HashMap<>();
+        String[] keys = {"type", "start", "min", "max", "increment", "cycle", "owned_by"};
+        for (String k : keys) {
+            if (full.containsKey(k)) m.put(k, full.get(k));
+        }
+        return m;
+    }
     // --- 2. Sequences (independent, non-serial) ---
     private void compareSequences(Connection srcConn, Connection tgtConn, List<SyncGroup> result) throws Exception {
         Set<String> srcSeqs = getAllSequences(srcConn);
         Set<String> tgtSeqs = getAllSequences(tgtConn);
 
+        // ADD: source has, target doesn't
         SyncGroup addGroup = new SyncGroup(SyncGroup.GroupType.SEQUENCE);
-        SyncGroup modifyGroup = new SyncGroup(SyncGroup.GroupType.SEQUENCE);
-
         for (String seq : srcSeqs) {
             if (!tgtSeqs.contains(seq)) {
                 String sql = getSequenceDdl(srcConn, seq);
@@ -348,22 +356,44 @@ public class StructureSyncActivity extends AppCompatActivity {
                 item.targetDdl = "";
                 item.syncSql = sql;
                 addGroup.items.add(item);
-            } else {
-                Map<String, String> srcDef = getSequenceFullParams(srcConn, seq);
-                Map<String, String> tgtDef = getSequenceFullParams(tgtConn, seq);
-                if (!srcDef.equals(tgtDef)) {
-                    SyncItem item = new SyncItem();
-                    item.tableName = seq;
-                    item.diffType = SyncGroup.GroupType.SEQUENCE;
-                    item.sourceDdl = formatSeqFullParams(srcDef);
-                    item.targetDdl = formatSeqFullParams(tgtDef);
-                    item.syncSql = buildAlterSequenceSql(seq, srcDef, tgtDef);
-                    modifyGroup.items.add(item);
-                }
             }
         }
         if (!addGroup.items.isEmpty()) result.add(addGroup);
+
+        // MODIFY: both have but params differ (including is_called, owned_by)
+        SyncGroup modifyGroup = new SyncGroup(SyncGroup.GroupType.SEQUENCE);
+        for (String seq : srcSeqs) {
+            if (!tgtSeqs.contains(seq)) continue;
+            Map<String, String> srcDef = getSequenceFullParams(srcConn, seq);
+            Map<String, String> tgtDef = getSequenceFullParams(tgtConn, seq);
+            Map<String, String> srcStruct = getSeqStructOnly(srcDef);
+            Map<String, String> tgtStruct = getSeqStructOnly(tgtDef);
+            if (!srcStruct.equals(tgtStruct)) {
+                SyncItem item = new SyncItem();
+                item.tableName = seq;
+                item.diffType = SyncGroup.GroupType.SEQUENCE;
+                item.sourceDdl = formatSeqDdl(srcConn, seq, srcDef);
+                item.targetDdl = formatSeqDdl(tgtConn, seq, tgtDef);
+                item.syncSql = buildAlterSequenceSql(seq, srcDef, tgtDef);
+                modifyGroup.items.add(item);
+            }
+        }
         if (!modifyGroup.items.isEmpty()) result.add(modifyGroup);
+
+        // DROP: target has, source doesn't
+        SyncGroup dropSeqGroup = new SyncGroup(SyncGroup.GroupType.SEQUENCE);
+        for (String seq : tgtSeqs) {
+            if (!srcSeqs.contains(seq)) {
+                SyncItem item = new SyncItem();
+                item.tableName = seq;
+                item.diffType = SyncGroup.GroupType.SEQUENCE;
+                item.sourceDdl = "";
+                item.targetDdl = formatSeqDdl(tgtConn, seq, getSequenceFullParams(tgtConn, seq));
+                item.syncSql = "DROP SEQUENCE IF EXISTS public." + seq + ";";
+                dropSeqGroup.items.add(item);
+            }
+        }
+        if (!dropSeqGroup.items.isEmpty()) result.add(dropSeqGroup);
     }
 
     private Set<String> getAllSequences(Connection conn) throws Exception {
@@ -393,36 +423,112 @@ public class StructureSyncActivity extends AppCompatActivity {
             params.put("cycle", rs.getString("cycle_option"));
         }
         rs.close(); ps.close();
+        // Get last_value + is_called
         try (Statement stmt2 = conn.createStatement();
-             ResultSet rs2 = stmt2.executeQuery("SELECT last_value FROM public." + seq)) {
-            if (rs2.next()) params.put("current", rs2.getString("last_value"));
+             ResultSet rs2 = stmt2.executeQuery("SELECT last_value, is_called FROM public.\"" + seq + "\"")) {
+            if (rs2.next()) {
+                params.put("current", rs2.getString("last_value"));
+                params.put("is_called", rs2.getString("is_called"));
+            }
+        } catch (Exception ignored) {}
+        // Get OWNED BY
+        try (Statement stmt3 = conn.createStatement();
+             ResultSet rs3 = stmt3.executeQuery(
+                 "SELECT d.refobjid::regclass::text AS owned_by_table, a.attname AS owned_by_column " +
+                 "FROM pg_depend d " +
+                 "JOIN pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid " +
+                 "WHERE d.objid = (SELECT oid FROM pg_class WHERE relname = \'" + seq + "\' AND relnamespace = (SELECT oid FROM pg_namespace WHERE nspname = 'public')) " +
+                 "AND d.deptype = 'a'")) {
+            if (rs3.next()) {
+                String table = rs3.getString("owned_by_table");
+                String col = rs3.getString("owned_by_column");
+                if (table != null) {
+                    String owned = table + "." + col;
+                    params.put("owned_by", owned);
+                }
+            }
         } catch (Exception ignored) {}
         return params;
     }
 
     private String formatSeqFullParams(Map<String, String> p) {
-        return p.get("type") + " start=" + p.get("start") + " min=" + p.get("min") +
+        String base = p.get("type") + " start=" + p.get("start") + " min=" + p.get("min") +
                 " max=" + p.get("max") + " inc=" + p.get("increment") +
                 " cycle=" + p.get("cycle") + " current=" + p.get("current");
+        if (p.containsKey("is_called")) base += " is_called=" + p.get("is_called");
+        if (p.containsKey("owned_by")) base += " owned_by=" + p.get("owned_by");
+        return base;
+    }
+
+    private String formatSeqDdl(Connection conn, String seq, Map<String, String> p) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("CREATE SEQUENCE public.").append(seq);
+        sb.append("\n  INCREMENT ").append(p.get("increment"));
+        sb.append("\n  MINVALUE ").append(p.get("min"));
+        sb.append("\n  MAXVALUE ").append(p.get("max"));
+        sb.append("\n  START ").append(p.get("start"));
+        if ("YES".equals(p.get("cycle"))) sb.append("\n  CYCLE");
+        sb.append(";");
+        if (p.containsKey("current")) {
+            boolean isCalled = "true".equals(p.get("is_called"));
+            sb.append("\n\nSELECT setval('public.").append(seq).append("', ").append(p.get("current")).append(", ").append(isCalled).append(");");
+        }
+        if (p.containsKey("owned_by")) {
+            sb.append("\n\nALTER SEQUENCE public.").append(seq).append("\n  OWNED BY ").append(p.get("owned_by")).append(";");
+        }
+        return sb.toString();
     }
 
     private String buildAlterSequenceSql(String seq, Map<String, String> src, Map<String, String> tgt) {
         StringBuilder sb = new StringBuilder();
-        sb.append("ALTER SEQUENCE public.").append(seq);
-        if (!safeEq(src.get("increment"), tgt.get("increment")))
-            sb.append(" INCREMENT BY ").append(src.get("increment"));
-        if (!safeEq(src.get("min"), tgt.get("min")))
-            sb.append(" MINVALUE ").append(src.get("min"));
-        if (!safeEq(src.get("max"), tgt.get("max")))
-            sb.append(" MAXVALUE ").append(src.get("max"));
-        if (!safeEq(src.get("start"), tgt.get("start")))
-            sb.append(" RESTART WITH ").append(src.get("start"));
-        if (!safeEq(src.get("cycle"), tgt.get("cycle")))
-            sb.append(" ").append("YES".equals(src.get("cycle")) ? "CYCLE" : "NO CYCLE");
-        if (!safeEq(src.get("current"), tgt.get("current")))
-            sb.append(" RESTART WITH ").append(src.get("current"));
-        sb.append(";");
-        return sb.toString();
+        // If current value or is_called differ, emit setval
+        boolean currentDiffers = !safeEq(src.get("current"), tgt.get("current"));
+        boolean isCalledDiffers = !safeEq(src.get("is_called"), tgt.get("is_called"));
+        if (currentDiffers || isCalledDiffers) {
+            boolean isCalled = "true".equals(src.get("is_called"));
+            String cur = src.get("current");
+            sb.append("SELECT setval('public.").append(seq).append("', ").append(cur).append(", ").append(isCalled).append(");\n");
+        }
+        // Owned by difference
+        if (!safeEq(src.get("owned_by"), tgt.get("owned_by"))) {
+            if (src.containsKey("owned_by")) {
+                sb.append("ALTER SEQUENCE public.").append(seq).append(" OWNED BY ").append(src.get("owned_by")).append(";\n");
+            } else {
+                sb.append("ALTER SEQUENCE public.").append(seq).append(" OWNED BY NONE;\n");
+            }
+        }
+        // Basic param differences
+        boolean hasAlter = false;
+        StringBuilder alter = new StringBuilder();
+        alter.append("ALTER SEQUENCE public.").append(seq);
+        if (!safeEq(src.get("increment"), tgt.get("increment"))) {
+            alter.append(" INCREMENT BY ").append(src.get("increment"));
+            hasAlter = true;
+        }
+        if (!safeEq(src.get("min"), tgt.get("min"))) {
+            alter.append(" MINVALUE ").append(src.get("min"));
+            hasAlter = true;
+        }
+        if (!safeEq(src.get("max"), tgt.get("max"))) {
+            alter.append(" MAXVALUE ").append(src.get("max"));
+            hasAlter = true;
+        }
+        if (!safeEq(src.get("start"), tgt.get("start"))) {
+            alter.append(" RESTART WITH ").append(src.get("start"));
+            hasAlter = true;
+        }
+        if (!safeEq(src.get("cycle"), tgt.get("cycle"))) {
+            alter.append(" ").append("YES".equals(src.get("cycle")) ? "CYCLE" : "NO CYCLE");
+            hasAlter = true;
+        }
+        if (hasAlter) {
+            alter.append(";");
+            sb.append(alter);
+        }
+        // Trim trailing newline
+        String result = sb.toString();
+        if (result.endsWith("\n")) result = result.substring(0, result.length() - 1);
+        return result;
     }
 
     private String getSequenceDdl(Connection conn, String seq) throws Exception {

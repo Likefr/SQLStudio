@@ -19,3 +19,10 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+# Keep stub classes for PostgreSQL JDBC compatibility on Android
+-keep class java.lang.management.ManagementFactory { *; }
+-keep class com.sun.management.OperatingSystemMXBean { *; }
+-keep class java.lang.management.OperatingSystemMXBean { *; }
+-keep class java.lang.management.MemoryMXBean { *; }
+-keep class java.lang.management.RuntimeMXBean { *; }
+-keep class java.lang.management.MemoryUsage { *; }

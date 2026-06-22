@@ -18,6 +18,16 @@
     <color name="sql_error">#EF4444</color>
     <color name="sql_result">#A1A1AA</color>
 
+    <!-- Light theme colors -->
+    <color name="light_bg">#FFFFFF</color>
+    <color name="light_surface">#F4F4F5</color>
+    <color name="light_green">#059669</color>
+    <color name="light_green_dark">#047857</color>
+    <color name="light_gray">#A1A1AA</color>
+    <color name="light_gray_light">#52525B</color>
+    <color name="light_white">#09090B</color>
+    <color name="light_border">#E4E4E7</color>
+
     <!-- Legacy refs kept for StructureSyncActivity (do not modify) -->
     <color name="md_theme_light_primary">#3ECF8E</color>
     <color name="md_theme_light_onPrimary">#FFFFFF</color>

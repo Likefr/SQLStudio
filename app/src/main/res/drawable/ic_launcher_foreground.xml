@@ -1,17 +1,63 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M54,30 L54,78 M38,54 L70,54"
-        android:strokeWidth="6"
-        android:strokeColor="#FFFFFF" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M42,38 L66,38 L66,70 L42,70 Z"
-        android:strokeWidth="3"
-        android:strokeColor="#FFFFFF" />
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+
+    <!-- 圆角方形背景：渐变（蓝→紫→灰） -->
+    <path android:pathData="M0,0 L512,0 L512,512 L0,512 Z M0,96 Q0,0 96,0 L416,0 Q512,0 512,96 L512,416 Q512,512 416,512 L96,512 Q0,512 0,416 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="512"
+                android:endY="512">
+                <item android:offset="0" android:color="#7AA2F7"/>
+                <item android:offset="0.5" android:color="#9D7CD8"/>
+                <item android:offset="1" android:color="#3B4261"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- 装饰圆点（角落） -->
+    <path android:pathData="M80,80 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 M432,80 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 M80,432 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 M432,432 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0"
+        android:fillColor="#FFFFFF" android:fillAlpha="0.08"/>
+
+    <!-- 玻璃拟态卡片底（半透明白） -->
+    <path android:pathData="M96,130 L416,130 Q448,130 448,162 L448,298 Q448,330 416,330 L96,330 Q64,330 64,298 L64,162 Q64,130 96,130 Z"
+        android:fillColor="#FFFFFF" android:fillAlpha="0.12"/>
+    <path android:pathData="M96,130 L416,130 Q448,130 448,162 L448,298 Q448,330 416,330 L96,330 Q64,330 64,298 L64,162 Q64,130 96,130 Z"
+        android:strokeColor="#FFFFFF" android:strokeAlpha="0.25" android:strokeWidth="1.5"/>
+
+    <!-- 数据库罐子（白色描边） -->
+    <!-- 顶椭圆 -->
+    <path android:pathData="M148,144 m-42,0 a42,12 0 1,0 84,0 a42,12 0 1,0 -84,0"
+        android:strokeColor="#FFFFFF" android:strokeWidth="5" android:fillColor="#00000000"/>
+    <!-- 左线 -->
+    <path android:pathData="M106,144 L106,240 Q148,254 190,240 L190,144"
+        android:strokeColor="#FFFFFF" android:strokeWidth="5" android:fillColor="#00000000" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <!-- 中间分隔椭圆 -->
+    <path android:pathData="M148,176 m-42,0 a42,12 0 1,0 84,0 a42,12 0 1,0 -84,0"
+        android:strokeColor="#FFFFFF" android:strokeWidth="4" android:fillColor="#00000000" android:strokeAlpha="0.7"/>
+    <!-- 底分隔椭圆 -->
+    <path android:pathData="M148,208 m-42,0 a42,12 0 1,0 84,0 a42,12 0 1,0 -84,0"
+        android:strokeColor="#FFFFFF" android:strokeWidth="4" android:fillColor="#00000000" android:strokeAlpha="0.45"/>
+
+    <!-- SQL 文字（不依赖外部字体，用 path 描出大致形状） -->
+    <path android:pathData="M220,200 L220,260 M220,200 L260,200 M260,200 L260,225 M260,225 L220,225 M260,225 L260,260 L220,260"
+        android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeAlpha="0.95" android:fillColor="#00000000" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M275,260 L275,200 Q300,200 300,225 Q300,230 290,235 L305,260 M290,235 L300,235"
+        android:strokeColor="#FFFFFF" android:strokeWidth="5" android:fillColor="#00000000" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M315,200 L315,260 L345,260 M315,230 L340,230"
+        android:strokeColor="#FFFFFF" android:strokeWidth="5" android:fillColor="#00000000" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+
+    <!-- 终端提示条 -->
+    <path android:pathData="M96,350 L416,350 Q432,350 432,366 L432,384 Q432,400 416,400 L96,400 Q80,400 80,384 L80,366 Q80,350 96,350 Z"
+        android:fillColor="#FFFFFF" android:fillAlpha="0.12"/>
+    <!-- > 光标 -->
+    <path android:pathData="M100,367 L113,377 L100,387 L106,387 L118,377 L106,367 Z M120,387 L138,387 L138,383 L125,383 L125,380 L135,380 L135,376 L125,376 L125,373 L120,373 Z"
+        android:fillColor="#FFFFFF" android:fillAlpha="0.9"/>
 </vector>
